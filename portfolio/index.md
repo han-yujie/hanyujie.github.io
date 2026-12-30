@@ -1,12 +1,19 @@
 ---
-title: 作品集
+title: 效果库
 layout: page
 sidebar: false
 pageClass: page-overview-list
 ---
 
 <script setup>
-import PortfolioList from './PortfolioList.vue'
+import EffectsLibrary from './EffectsLibrary.vue'
 </script>
 
-<PortfolioList />
+<EffectsLibrary />
+
+
+
+
+
+
+
