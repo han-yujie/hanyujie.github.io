@@ -1,6 +1,6 @@
 export const navItems = [
   { text: '首页', link: '/' },
-  { text: '作品集', link: '/portfolio/' },
+  { text: '效果库', link: '/portfolio/' },
   { text: '工作流', link: '/aigc/' },
   {
     text: '知识库',
@@ -43,7 +43,7 @@ export const siteFooterGroups = [
   {
     title: '探索',
     links: [
-      { text: '作品集', link: '/portfolio/' },
+      { text: '效果库', link: '/portfolio/' },
       { text: '工作流', link: '/aigc/' },
       { text: '知识库', link: '/knowledge/' }
     ]

@@ -25,6 +25,8 @@ function choose(code) {
 }
 onMounted(() => {
   current.value = localStorage.getItem('site-lang') || 'zh-CN'
+  const pre = document.createElement('link'); pre.rel = 'preconnect'; pre.href = 'https://translate.google.com'; document.head.appendChild(pre)
+  const pre2 = document.createElement('link'); pre2.rel = 'preconnect'; pre2.href = 'https://translate.googleapis.com'; document.head.appendChild(pre2)
   if (current.value === 'zh-CN') return
   setCookie(current.value)
   const host = document.createElement('div')
