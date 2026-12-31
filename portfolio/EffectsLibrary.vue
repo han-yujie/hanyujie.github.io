@@ -14,8 +14,13 @@ const globalLang = ref('zh')
 const paused = ref(false)
 const cardLang = reactive({})
 const copiedId = ref('')
-const flipped = reactive({})
-function flipCard(c,e){ if(e.target.closest('button') || e.target.closest('.fx-prompt')) return; flipped[c.id]=!flipped[c.id] }
+const selected = reactive({}); const selList = computed(() => EFFECTS.filter(c => selected[c.id])); const trayOpen = ref(false); const modal = ref(null)
+function toggleSel(c){ selected[c.id] = !selected[c.id] }
+async function copyText(text){ try{ await navigator.clipboard.writeText(text) }catch{ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove() } }
+const copiedAll = ref(false)
+async function copyAll(){ if(!selList.value.length) return; await copyText(selList.value.map(c=>c.full).join('\n\n---\n\n')); copiedAll.value=true; setTimeout(()=>copiedAll.value=false,1500) }
+const copiedModal = ref('')
+async function copyModal(kind){ if(!modal.value) return; await copyText(kind==='code' ? (modal.value.code||'') : modal.value.full); copiedModal.value=kind; setTimeout(()=>copiedModal.value='',1500) }
 const copiedDetailId = ref('')
 async function copyDetail(c){ try{ await navigator.clipboard.writeText(c.detail) }catch{ const ta=document.createElement('textarea'); ta.value=c.detail; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove() } copiedDetailId.value=c.id; setTimeout(()=>{ if(copiedDetailId.value===c.id) copiedDetailId.value='' },1500) }
 
@@ -109,179 +114,134 @@ onBeforeUnmount(() => {
 })
 watch(pageItems, async () => { await nextTick(); visible.clear(); observeCanvases() })
 watch(query, () => { page.value = 1 })
+watch(modal, async () => { await nextTick(); observeCanvases() })
 </script>
 
 <template>
   <div class="fx-page">
-    <header class="fx-head">
-      <h1>效果库</h1>
-      <p>动效、运镜、UI、网页特效、摄影风格、画风、图表，以及两百年的视觉效果与机器视觉算法——每条效果一张卡，上面看样例，下面抄提示词，中英文一键切换。</p>
-    </header>
-
+    <header class="fx-head"><h1>效果库</h1></header>
     <div class="fx-libs">
-      <button class="fx-lib" :class="{ on: lib === 'motion' }" @click="setLib('motion')">
-        <b>动态效果库 · 264</b>
-        <p>动效图形 / 镜头运动 / UI 组件 / 落地页 / 摄影 / 画风 / 图表，样例真实播放</p>
-      </button>
-      <button class="fx-lib" :class="{ on: lib === 'atlas' }" @click="setLib('atlas')">
-        <b>视觉效果图鉴 · 527</b>
-        <p>历史效果 333（1820s–2020s）+ 机器效果 194（边缘、遮罩、印刷、故障、AI 管线）</p>
-      </button>
+      <button class="fx-lib" :class="{ on: lib === 'motion' }" @click="setLib('motion')"><b>动态效果库 · 264</b></button>
+      <button class="fx-lib" :class="{ on: lib === 'atlas' }" @click="setLib('atlas')"><b>视觉效果图鉴 · 527</b></button>
     </div>
-
     <div class="fx-toolbar">
       <label class="fx-search">⌕<input v-model="query" placeholder="搜索效果：中文名 / 英文名 / 编号 / 标签" /></label>
-      <button class="fx-btn" @click="paused = !paused">{{ paused ? '▶ 播放全部动画' : '⏸ 暂停全部动画' }}</button>
+      <button class="fx-btn" @click="paused = !paused">{{ paused ? '▶ 播放' : '⏸ 暂停' }}</button>
     </div>
-
     <template v-if="lib === 'motion'">
-      <div class="fx-chips">
-        <button v-for="(c, i) in MOTION_CATS" :key="c[0]" class="fx-chip" :class="{ on: i === cat }" @click="setCat(i)">{{ c[0] }} <b>{{ c[1] }}</b></button>
-      </div>
-      <div class="fx-chips">
-        <button class="fx-chip" :class="{ on: sub === -1 }" @click="setSub(-1)">全部 <b>24</b></button>
-        <button v-for="(s, i) in MOTION_CATS[cat][2]" :key="s" class="fx-chip" :class="{ on: i === sub }" @click="setSub(i)">{{ s }} <b>8</b></button>
-      </div>
+      <div class="fx-chips"><button v-for="(c,i) in MOTION_CATS" :key="c[0]" class="fx-chip" :class="{on:i===cat}" @click="setCat(i)">{{ c[0] }} <b>{{ c[1] }}</b></button></div>
+      <div class="fx-chips"><button class="fx-chip" :class="{on:sub===-1}" @click="setSub(-1)">全部 <b>24</b></button>
+      <button v-for="(s,i) in MOTION_CATS[cat][2]" :key="s" class="fx-chip" :class="{on:i===sub}" @click="setSub(i)">{{ s }} <b>8</b></button></div>
     </template>
     <template v-else>
-      <div class="fx-chips">
-        <button v-for="d in DECADES" :key="d[0]" class="fx-chip" :class="{ on: d[0] === atlasCat }" @click="setAtlasCat(d[0])">{{ d[0] }} <b>{{ d[1] }}</b></button>
-      </div>
-      <div class="fx-chips">
-        <button v-for="d in CHAPTERS" :key="d[0]" class="fx-chip" :class="{ on: d[0] === atlasCat }" @click="setAtlasCat(d[0])">{{ d[0] }} <b>{{ d[1] }}</b></button>
-      </div>
+      <div class="fx-chips"><button v-for="d in DECADES" :key="d[0]" class="fx-chip" :class="{on:d[0]===atlasCat}" @click="setAtlasCat(d[0])">{{ d[0] }} <b>{{ d[1] }}</b></button></div>
+      <div class="fx-chips"><button v-for="d in CHAPTERS" :key="d[0]" class="fx-chip" :class="{on:d[0]===atlasCat}" @click="setAtlasCat(d[0])">{{ d[0] }} <b>{{ d[1] }}</b></button></div>
     </template>
-
-    <p class="fx-crumb">{{ crumb }}<span v-if="pageCount > 1">，第 {{ page }} / {{ pageCount }} 页（每页 24）</span></p>
-
+    <p class="fx-crumb">{{ crumb }}</p>
     <div class="fx-grid">
-      <article v-for="c in pageItems" :key="c.id" class="fx-flip" :class="{ on: flipped[c.id] }" @click="flipCard(c,$event)" @mouseleave="flipped[c.id]=false">
-        <div class="fx-inner">
-          <div class="fx-face fx-front">
-            <div class="fx-media" :class="{ motion: c.lib === 'motion' }">
-              <span v-if="c.no" class="fx-badge">{{ c.no }}</span>
-              <canvas v-if="c.lib === 'motion'" class="fx-canvas" :width="c.w" :height="c.h"
-                :data-pack="c.pack" :data-idx="c.idx" :data-cycle="c.cycle" :aria-label="c.zh + '动态样例'"></canvas>
-              <img v-else :src="c.image" :alt="c.zh + '样例'" loading="lazy" />
-            </div>
-            <div class="fx-body">
-              <span class="fx-eyebrow">{{ c.eye }}</span>
-              <h2>{{ c.zh }}</h2>
-              <div class="fx-en">{{ c.en }} · {{ c.mean }}</div>
-              <div class="fx-prow"><span>{{ langOf(c) === 'zh' ? '提示词' : 'PROMPT' }}</span>
-                <div class="fx-seg sm">
-                  <button :class="{ on: langOf(c) === 'zh' }" @click="setCardLang(c, 'zh')">中文</button>
-                  <button :class="{ on: langOf(c) === 'en' }" @click="setCardLang(c, 'en')">EN</button>
-                </div>
-              </div>
-              <div class="fx-prompt">{{ promptOf(c) }}</div>
-              <div class="fx-tags"><span v-for="t in (c.tagsZh || c.tags)" :key="t">{{ t }}</span></div>
-              <button class="fx-copy" @click="copyPrompt(c)">{{ copiedId === c.id ? '已复制 ✓' : '一键复制' + (langOf(c) === 'zh' ? '中文' : '英文') + '提示词' }}</button>
-            </div>
-          </div>
-          <div class="fx-face fx-back">
-            <button class="fx-copy-detail" :title="copiedDetailId === c.id ? '已复制' : '复制详情'" @click="copyDetail(c)">{{ copiedDetailId === c.id ? '✓' : '⧉' }}</button>
-            <span class="fx-eyebrow">{{ c.eye }} {{ c.no }}</span>
-            <h2>{{ c.zh }} · 详情</h2>
-            <div class="fx-en">{{ c.en }}</div>
-            <div class="fx-back-detail">{{ langOf(c) === 'zh' ? c.detail : (c.detailEn || c.detail) }}</div>
-          </div>
+      <article v-for="c in pageItems" :key="c.id" class="fx-card" :class="{sel:selected[c.id]}" @click="modal=c">
+        <div class="fx-media">
+          <button class="fx-pick" @click.stop="toggleSel(c)"><span class="fx-box">{{ selected[c.id] ? '✓' : '' }}</span>{{ selected[c.id] ? '已选' : '选择' }}</button>
+          <canvas v-if="c.lib==='motion'" class="fx-canvas" :width="c.w" :height="c.h" :data-pack="c.pack" :data-idx="c.idx" :data-cycle="c.cycle"></canvas>
+          <img v-else :src="c.image" :alt="c.en" loading="lazy" />
         </div>
+        <div class="fx-meta"><span class="fx-num">{{ c.no || c.cat }}</span><span><div class="fx-name">{{ c.zh }}</div><div class="fx-sub">{{ c.en }}</div></span></div>
       </article>
     </div>
-    <p v-if="!pageItems.length" class="fx-empty">没有匹配的效果，换个关键词试试。</p>
-
-    <div v-if="pageCount > 1" class="fx-pager">
-      <button :disabled="page === 1" @click="page--">上一页</button>
-      <button v-for="p in pageCount" :key="p" :class="{ on: p === page }" @click="page = p">{{ p }}</button>
-      <button :disabled="page === pageCount" @click="page++">下一页</button>
+    <div v-if="pageCount>1" class="fx-pager">
+      <button :disabled="page===1" @click="page--">‹</button>
+      <button v-for="n in pageCount" :key="n" :class="{on:n===page}" @click="page=n">{{ n }}</button>
+      <button :disabled="page===pageCount" @click="page++">›</button>
     </div>
-
-
-    <p class="fx-license">动态样例代码采用 MIT 许可，许可声明保留于此。</p>
+    <div class="fx-tray">
+      <div class="fx-trayhead">
+        <button class="fx-toggle" @click="trayOpen=!trayOpen">已选择 {{ selList.length }} 个 {{ trayOpen ? '⌃' : '⌄' }}</button>
+        <span class="fx-sp"></span>
+        <button class="fx-copyall" @click="copyAll">{{ copiedAll ? '已复制 ✓' : '复制精选' }}</button>
+      </div>
+      <div v-if="trayOpen" class="fx-selchips">
+        <span v-for="(c,i) in selList" :key="c.id" class="fx-selchip">{{ i+1 }}　{{ c.no }} {{ c.zh }}<button @click="toggleSel(c)">✕</button></span>
+      </div>
+    </div>
+    <div v-if="modal" class="fx-overlay" @click.self="modal=null">
+      <div class="fx-modal">
+        <button class="fx-close" @click="modal=null">✕</button>
+        <div class="fx-mhead"><b>{{ modal.no }}</b><span>{{ modal.eye }}</span></div>
+        <div class="fx-cols">
+          <div>
+            <div class="fx-mmedia">
+              <canvas v-if="modal.lib==='motion'" class="fx-canvas" :width="modal.w" :height="modal.h" :data-pack="modal.pack" :data-idx="modal.idx" :data-cycle="modal.cycle"></canvas>
+              <img v-else :src="modal.image" :alt="modal.en" />
+            </div>
+            <h2>{{ modal.zh }}</h2><div class="fx-sub">{{ modal.en }}<span v-if="modal.lib==='motion'"> · {{ modal.w }}×{{ modal.h }} px · {{ modal.cycle }} s</span></div>
+            <p class="fx-mean">{{ modal.mean }}</p>
+            <template v-if="modal.lib==='motion'">
+              <p class="fx-txt">{{ modal.summary }}</p>
+              <div class="fx-lbl">如何向 AI 提问</div><div class="fx-ask">{{ modal.pzh }}</div>
+              <div class="fx-lbl">动态规格</div><ul class="fx-spec"><li v-for="s in modal.spec" :key="s">{{ s }}</li></ul>
+              <div class="fx-lbl">用途</div><p class="fx-txt">{{ modal.use }}</p>
+            </template>
+            <template v-else>
+              <template v-for="sec in modal.sections" :key="sec.label"><div class="fx-lbl">{{ sec.label }}</div><p class="fx-txt">{{ sec.text }}</p></template>
+            </template>
+          </div>
+          <div>
+            <button class="fx-big fx-picked" :class="{on:selected[modal.id]}" @click="toggleSel(modal)">{{ selected[modal.id] ? '☑ Picked' : '☐ Pick' }}</button>
+            <button class="fx-big fx-copyp" @click="copyModal('prompt')">{{ copiedModal==='prompt' ? '已复制 ✓' : '复制提示词' }}</button>
+            <div class="fx-pbox">{{ modal.full }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="fx-foot">动态样例代码采用 MIT 许可，许可声明保留于此。</p>
   </div>
 </template>
 
 <style scoped>
-.fx-page { width: min(var(--page-width), 100%); margin-inline: auto; }
-.fx-head { max-width: 720px; margin-bottom: 30px; }
-.fx-head h1 { margin: 0; font-size: 34px; line-height: 1.25; }
-.fx-head p { margin: 12px 0 0; color: var(--text-sub); font-size: 15px; line-height: 1.8; }
-.fx-libs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
-.fx-lib { text-align: left; padding: 20px 22px; border: 1px solid var(--border-soft); border-radius: var(--radius-card); background: var(--bg-card); color: var(--text-main); cursor: pointer; transition: border-color var(--transition-smooth); }
-.fx-lib b { font-family: var(--font-display); font-size: 22px; font-weight: 600; }
-.fx-lib p { margin: 6px 0 0; color: var(--text-sub); font-size: 14px; line-height: 1.6; }
-.fx-lib.on { background: var(--brand-main); border-color: var(--brand-main); color: #fff; }
-.fx-lib.on p { color: rgba(255, 255, 255, .82); }
-.fx-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 6px; }
-.fx-search { flex: 1; min-width: 240px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--bg-card); color: var(--text-muted); }
-.fx-search input { flex: 1; border: 0; outline: 0; background: none; padding: 13px 0; font-size: 15px; color: var(--text-main); }
-.fx-seg { display: flex; border: 1px solid var(--border-soft); border-radius: 999px; overflow: hidden; background: var(--bg-card); }
-.fx-seg button { border: 0; background: none; padding: 10px 16px; cursor: pointer; font-size: 14px; color: var(--text-sub); }
-.fx-seg button.on { background: var(--brand-main); color: #fff; font-weight: 700; }
-.fx-seg.sm button { padding: 4px 13px; font-size: 12px; line-height: 1.2; white-space: nowrap; } .fx-seg.sm { border-radius: 999px; }
-.fx-btn { border: 1px solid var(--border-soft); background: var(--bg-card); color: var(--text-main); border-radius: 999px; padding: 10px 18px; cursor: pointer; font-size: 14px; }
-.fx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.fx-chip { padding: 8px 14px; border: 1px solid var(--border-soft); border-radius: 999px; background: var(--bg-card); color: var(--text-main); cursor: pointer; font-size: 14px; }
-.fx-chip b { color: var(--brand-main); }
-.fx-chip.on { background: var(--brand-main); border-color: var(--brand-main); color: #fff; }
-.fx-chip.on b { color: #ffd9a8; }
-.fx-crumb { margin: 20px 0 0; color: var(--text-sub); font-size: 14px; }
-.fx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 16px; }
-.fx-card { cursor: pointer; display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid var(--border-soft); border-radius: var(--radius-card); background: var(--bg-card); transition: transform var(--transition-smooth), border-color var(--transition-smooth), box-shadow var(--transition-smooth); }
-.fx-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-card); transform: translateY(-4px); }
-.fx-media { position: relative; aspect-ratio: 21 / 9; overflow: hidden; border-bottom: 1px solid var(--border-soft); background: var(--bg-soft); }
-.fx-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.fx-canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
-.fx-badge { position: absolute; top: 12px; left: 12px; z-index: 2; padding: 4px 10px; border-radius: 999px; background: rgba(30, 22, 14, .72); color: #fff; font-size: 12px; }
-.fx-body { display: flex; flex: 1; flex-direction: column; padding: 14px 16px 16px; }
-.fx-eyebrow { margin-bottom: 9px; color: var(--brand-main); font-size: 11px; font-weight: 700; letter-spacing: .08em; }
-.fx-body h2 { margin: 0; color: var(--text-main); font-family: var(--font-display); font-size: 21px; font-weight: 600; line-height: 1.5; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.fx-en { margin-top: 2px; color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
-.fx-mean { margin: 8px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--text-sub); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
-.fx-prow { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
-.fx-prow span { font-size: 11px; letter-spacing: .12em; color: var(--text-muted); font-weight: 700; }
-.fx-prompt { height: 62px; overflow-y: auto; margin-top: 10px; padding: 12px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--bg-soft); color: var(--text-main); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
-.fx-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
-.fx-tags span { padding: 6px 9px; border: 1px solid var(--border-soft); border-radius: 7px; background: var(--bg-soft); color: var(--text-sub); font-size: 11px; font-weight: 600; line-height: 1; }
-.fx-detail-btn { margin-top: 12px; padding: 9px; border: 1px solid var(--border-soft); border-radius: 10px; background: transparent; color: var(--brand-main); cursor: pointer; font-size: 13px; font-weight: 700; }
-.fx-detail { max-height: 320px; overflow-y: auto; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--bg-soft); color: var(--text-sub); font-size: 13px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
-.fx-copy { margin-top: 12px; padding: 10px; border: 0; border-radius: 12px; background: var(--brand-main); color: #fff; cursor: pointer; font-size: 14px; font-weight: 700; }
-.fx-copy:hover { filter: brightness(1.08); }
-.fx-empty { margin-top: 24px; color: var(--text-muted); }
-.fx-pager { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin-top: 34px; }
-.fx-pager button { min-width: 42px; padding: 10px 14px; border: 1px solid var(--border-soft); border-radius: 10px; background: var(--bg-card); color: var(--text-main); cursor: pointer; font-size: 14px; }
-.fx-pager button.on { background: var(--brand-main); border-color: var(--brand-main); color: #fff; font-weight: 700; }
-.fx-pager button:disabled { opacity: .45; cursor: default; }
-.fx-license { margin-top: 40px; text-align: center; color: var(--text-muted); font-size: 12px; }
-
-.fx-more { margin-top: 10px; color: var(--brand-main); font-size: 13px; font-weight: 700; }
-.fx-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.62); }
-.fx-modal { position: relative; width: min(760px, 100%); max-height: 90vh; overflow-y: auto; border-radius: var(--radius-card); background: var(--bg-card); color: var(--text-main); }
-.fx-close { position: absolute; top: 12px; right: 12px; z-index: 2; width: 36px; height: 36px; border: 0; border-radius: 999px; background: rgba(30,22,14,.72); color: #fff; cursor: pointer; font-size: 15px; }
-.fx-modal-media { aspect-ratio: 21 / 9; overflow: hidden; background: var(--bg-soft); }
-.fx-modal-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.fx-modal-body { display: flex; flex-direction: column; padding: 22px 26px 26px; }
-.fx-modal-body h2 { margin: 0; font-family: var(--font-display); font-size: 28px; font-weight: 600; }
-.fx-modal-detail { margin-top: 16px; color: var(--text-sub); font-size: 14px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
-.fx-modal-prompt { margin-top: 10px; padding: 14px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--bg-soft); font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
-
-.fx-flip { perspective: 1200px; height: 424px; cursor: pointer; }
-.fx-inner { position: relative; width: 100%; height: 100%; transition: transform .55s cubic-bezier(.4,.1,.2,1); transform-style: preserve-3d; will-change: transform; transform: translateZ(0); }
-.fx-flip.on .fx-inner { transform: rotateY(180deg) translateZ(0); }
-.fx-face { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: translateZ(0); border: 1px solid var(--border-soft); border-radius: var(--radius-card); background: var(--bg-card); }
-.fx-back { transform: rotateY(180deg) translateZ(0); padding: 18px 20px; overflow-y: auto; }
-.fx-back h2 { margin: 0 84px 0 0; font-family: var(--font-display); font-size: 21px; font-weight: 600; }
-.fx-back-detail { flex: 1; margin-top: 12px; color: var(--text-sub); font-size: 13px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
-.fx-copy-detail { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; padding: 0; border: 0; background: none; color: var(--brand-main); cursor: pointer; font-size: 18px; line-height: 1; }
-.fx-prompt { height: 92px; flex: none; } .fx-copy { margin-top: 10px; } .fx-tags { height: 52px; overflow: hidden; }
-.fx-media.motion { aspect-ratio: 539 / 208; }
-@media (max-width: 1100px) { .fx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) {
-  .fx-head h1 { font-size: 28px; }
-  .fx-libs { grid-template-columns: 1fr; }
-  .fx-grid { grid-template-columns: 1fr; }
-  .fx-body { padding: 16px 18px 18px; }
-  .fx-body h2 { min-height: 0; font-size: 21px; }
-}
+.fx-page{width:min(var(--page-width),100%);margin:0 auto;padding:24px 0 110px;color:var(--text-main)}
+.fx-head h1{font-size:34px;margin:0 0 16px}
+.fx-libs{display:flex;gap:12px;margin-bottom:14px}.fx-lib{flex:1;padding:14px;border:1px solid var(--border-soft);border-radius:14px;background:var(--bg-card);cursor:pointer;color:var(--text-main)}
+.fx-lib.on{background:var(--brand-main);color:#fff}
+.fx-toolbar{display:flex;gap:10px;margin-bottom:12px}.fx-search{flex:1;display:flex;gap:8px;align-items:center;background:var(--bg-card);border:1px solid var(--border-soft);border-radius:12px;padding:11px 14px}
+.fx-search input{flex:1;border:0;background:none;color:var(--text-main);outline:none}
+.fx-btn{border:1px solid var(--border-soft);background:var(--bg-card);border-radius:999px;padding:10px 16px;cursor:pointer;color:var(--text-main)}
+.fx-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+.fx-chip{border:1px solid var(--border-soft);background:var(--bg-card);color:var(--text-main);border-radius:999px;padding:7px 12px;font-size:12px;cursor:pointer}
+.fx-chip.on{background:var(--brand-main);color:#fff}.fx-crumb{color:var(--text-muted);font-size:12px;margin:10px 0 16px}
+.fx-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 18px}
+@media(max-width:1100px){.fx-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.fx-grid{grid-template-columns:repeat(2,1fr)}}
+.fx-card{cursor:pointer;container-type:inline-size;min-width:0}
+.fx-media{aspect-ratio:539/208;border-radius:12px;overflow:hidden;position:relative;background:#16264d}
+.fx-media canvas,.fx-media img{width:100%;height:100%;display:block;object-fit:cover}
+.fx-pick{position:absolute;top:3cqw;right:3cqw;z-index:3;background:rgba(0,0,0,.72);color:#fff;border:0;border-radius:999px;padding:2.2cqw 4.5cqw;font-size:4.6cqw;cursor:pointer;display:flex;gap:2cqw;align-items:center;line-height:1}
+.fx-box{width:5cqw;height:5cqw;border:.6cqw solid #fff;border-radius:1.4cqw;display:inline-flex;align-items:center;justify-content:center;font-size:4cqw;flex:none}
+.fx-card.sel .fx-pick{background:#e0655f}
+.fx-meta{display:flex;gap:10px;margin-top:10px}.fx-num{color:var(--text-muted);font-size:12px;padding-top:3px}
+.fx-name{font-weight:700}.fx-sub{color:var(--text-muted);font-size:11px;margin-top:2px}
+.fx-pager{display:flex;gap:6px;justify-content:center;margin:22px 0}
+.fx-pager button{border:1px solid var(--border-soft);background:var(--bg-card);color:var(--text-main);border-radius:9px;padding:8px 13px;cursor:pointer}
+.fx-pager button.on{background:var(--brand-main);color:#fff}
+.fx-tray{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(var(--page-width),100%);background:#111;color:#fff;padding:14px 18px;z-index:40;border-radius:14px 14px 0 0}
+.fx-trayhead{display:flex;align-items:center;gap:14px}.fx-toggle{background:none;border:0;color:#fff;font-weight:700;cursor:pointer;font-size:14px}
+.fx-sp{flex:1}.fx-copyall{background:#ff7a5c;color:#fff;border:0;border-radius:10px;padding:11px 22px;font-weight:700;cursor:pointer}
+.fx-selchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.fx-selchip{border:1px solid #444;border-radius:999px;padding:6px 12px;font-size:12px;color:#ddd}
+.fx-selchip button{background:none;border:0;color:#999;cursor:pointer;margin-left:6px}
+.fx-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:24px;overflow-y:auto}
+.fx-modal{background:#1c1c1e;color:#fff;border-radius:16px;width:100%;max-width:920px;padding:20px;position:relative}
+.fx-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid #555;background:#2a2a2c;color:#fff;font-size:17px;cursor:pointer;z-index:2}
+.fx-mhead{display:flex;gap:12px;color:#bbb;font-size:12px;margin-bottom:14px;padding-right:52px}
+.fx-cols{display:grid;grid-template-columns:1.15fr 1fr;gap:20px}@media(max-width:760px){.fx-cols{grid-template-columns:1fr}}
+.fx-mmedia{aspect-ratio:539/208;background:#16264d;border-radius:12px;overflow:hidden}
+.fx-mmedia canvas,.fx-mmedia img{width:100%;height:100%;display:block;object-fit:cover}
+.fx-modal h2{margin:16px 0 4px;font-size:30px}.fx-mean{font-weight:700}
+.fx-txt{color:#bbb;font-size:13px;line-height:1.75}.fx-lbl{color:#999;font-size:12px;margin:16px 0 7px}
+.fx-ask{background:#2a2a2c;border:1px solid #3a3a3c;border-radius:10px;padding:12px;font-size:13px;line-height:1.7}
+.fx-spec{color:#bbb;font-size:12.5px;line-height:1.8;padding-left:16px}
+.fx-big{width:100%;padding:13px;border-radius:11px;font-weight:700;cursor:pointer;margin-bottom:10px;font-size:14px}
+.fx-picked{border:2px solid #ff7a5c;background:none;color:#ff7a5c}.fx-picked.on{background:#ff7a5c;color:#fff}
+.fx-copyp{border:0;background:#ff7a5c;color:#fff}
+.fx-pbox{background:#2a2a2c;border:1px solid #3a3a3c;border-radius:11px;padding:13px;font-size:12px;line-height:1.7;white-space:pre-wrap;height:340px;overflow-y:auto;color:#ddd}
+.fx-foot{color:var(--text-muted);font-size:12px;margin-top:20px}
 </style>
