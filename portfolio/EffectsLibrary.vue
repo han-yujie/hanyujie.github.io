@@ -264,16 +264,16 @@ watch(modal, async (v) => { document.body.style.overflow = v ? 'hidden' : ''; if
 .fx-mmedia{aspect-ratio:539/208;background:#16264d;border-radius:12px;overflow:hidden}
 .fx-mmedia canvas,.fx-mmedia img{width:100%;height:100%;display:block;object-fit:cover}
 .fx-modal h2{margin:16px 0 4px;font-size:30px}.fx-mean{font-weight:700}
-.fx-txt{color:var(--text-muted);font-size:13px;line-height:1.75}.fx-lbl{color:#999;font-size:12px;margin:16px 0 7px}
+.fx-txt{color:var(--text-main);font-size:13px;line-height:1.75}.fx-lbl{color:var(--text-muted);font-weight:600;font-size:12px;margin:16px 0 7px}
 .fx-ask{border:1px solid var(--border-soft);border-radius:10px;padding:12px;font-size:13px;line-height:1.7}
-.fx-spec{color:#bbb;font-size:12.5px;line-height:1.8;padding-left:16px}.fx-detail{color:var(--text-muted);font-size:13px;line-height:1.8;white-space:pre-wrap}
+.fx-spec{color:var(--text-main);font-size:12.5px;line-height:1.8;padding-left:16px}.fx-detail{color:var(--text-main);font-size:13px;line-height:1.8;white-space:pre-wrap}
 .fx-big{width:100%;padding:13px;border-radius:11px;font-weight:700;cursor:pointer;margin-bottom:10px;font-size:14px}
 .fx-picked{border:2px solid var(--brand-main);background:none;color:var(--brand-main)}.fx-picked.on{background:var(--brand-main);color:#fff}
 .fx-copyp{border:0;background:var(--brand-main);color:#fff}
 .fx-copyc{border:1px solid var(--border-soft);background:var(--bg-card);color:var(--text-main)}
 .fx-viewcode{margin-top:12px;font-size:13px}.fx-viewcode pre{white-space:pre-wrap;font-size:11.5px;line-height:1.6;color:var(--text-muted);max-height:300px;overflow-y:auto}
 .fx-links{margin-top:12px;font-size:12.5px}.fx-links a{color:var(--text-muted);margin-right:16px}
-.fx-pbox{border:1px solid var(--border-soft);border-radius:11px;padding:13px;font-size:12px;line-height:1.7;white-space:pre-wrap;height:340px;overflow-y:auto;color:var(--text-muted);overscroll-behavior:contain}
+.fx-pbox{border:1px solid var(--border-soft);border-radius:11px;padding:13px;font-size:12px;line-height:1.7;white-space:pre-wrap;height:340px;overflow-y:auto;color:var(--text-main);overscroll-behavior:contain}
 .fx-foot{color:var(--text-muted);font-size:12px;margin-top:20px}
 @keyframes fx-fade{from{opacity:0}to{opacity:1}}
 @keyframes fx-in{from{opacity:0;transform:translateY(26px) scale(.96)}60%{opacity:1;transform:translateY(-4px) scale(1.005)}to{opacity:1;transform:none}}
