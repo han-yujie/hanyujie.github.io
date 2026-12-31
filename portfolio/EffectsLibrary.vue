@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, nextTick } from 'vue'
 import { EFFECTS, MOTION_CATS, DECADES, CHAPTERS } from './effects-data.js'
-import { MOTION_PACKS } from './motion-cells.js'
+let MOTION_PACKS = {}
 
 const PAGE_SIZE = 24
 const lib = ref('motion')
@@ -86,7 +86,8 @@ function observeCanvases() {
   if (!observer) return
   document.querySelectorAll('canvas.fx-canvas').forEach((el) => observer.observe(el))
 }
-onMounted(() => {
+onMounted(async () => {
+  try { MOTION_PACKS = (await import('./motion-cells.js')).MOTION_PACKS } catch { MOTION_PACKS = {} }
   observer = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (e.isIntersecting) visible.add(e.target)

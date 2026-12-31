@@ -4684,12 +4684,13 @@ const IMG_FILES = ['img/base.webp', ...OWN_BASE.map(n => `img/base-${n}.webp`),
   ...Array.from({ length: 24 }, (_, i) => `img/style-${String(i + 1).padStart(2, '0')}.webp`)];
 const IMG = {};
 const ready = Promise.all(IMG_FILES.map(f => new Promise((res, rej) => {
+  if (typeof Image === 'undefined') { res(); return; }
   const im = new Image();
   im.crossOrigin = 'anonymous';
   im.onload = () => { IMG[f] = im; res(); };
   im.onerror = () => rej(new Error('image did not load: ' + f));
   im.src = IMG_BASE + f;
-})));
+}))).catch(() => {});
 const ok = im => !!(im && im.complete && im.naturalWidth);
 
 // 下絵のあいだ左上に出す札: 鉛筆の形（言語によらない目印）
