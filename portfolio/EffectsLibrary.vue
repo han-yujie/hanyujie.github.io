@@ -15,7 +15,7 @@ const paused = ref(false)
 const cardLang = reactive({})
 const copiedId = ref('')
 const flipped = reactive({})
-function flipCard(c,e){ if(e.target.closest('button')) return; flipped[c.id]=!flipped[c.id] }
+function flipCard(c,e){ if(e.target.closest('button') || e.target.closest('.fx-prompt')) return; flipped[c.id]=!flipped[c.id] }
 const copiedDetailId = ref('')
 async function copyDetail(c){ try{ await navigator.clipboard.writeText(c.detail) }catch{ const ta=document.createElement('textarea'); ta.value=c.detail; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove() } copiedDetailId.value=c.id; setTimeout(()=>{ if(copiedDetailId.value===c.id) copiedDetailId.value='' },1500) }
 
@@ -47,7 +47,7 @@ function setLib(v) { lib.value = v; page.value = 1 }
 function setCat(i) { cat.value = i; sub.value = -1; page.value = 1 }
 function setSub(i) { sub.value = i; page.value = 1 }
 function setAtlasCat(v) { atlasCat.value = v; page.value = 1 }
-function langOf(c) { return cardLang[c.id] || globalLang.value }
+function langOf(c) { return cardLang[c.id] || 'zh' }
 function setCardLang(c, l) { cardLang[c.id] = l }
 function setGlobalLang(l) { globalLang.value = l; for (const k in cardLang) delete cardLang[k] }
 function promptOf(c) { return langOf(c) === 'zh' ? c.pzh : c.pen }
@@ -131,10 +131,6 @@ watch(query, () => { page.value = 1 })
 
     <div class="fx-toolbar">
       <label class="fx-search">⌕<input v-model="query" placeholder="搜索效果：中文名 / 英文名 / 编号 / 标签" /></label>
-      <div class="fx-seg">
-        <button :class="{ on: globalLang === 'zh' }" @click="setGlobalLang('zh')">提示词·中文</button>
-        <button :class="{ on: globalLang === 'en' }" @click="setGlobalLang('en')">Prompt·EN</button>
-      </div>
       <button class="fx-btn" @click="paused = !paused">{{ paused ? '▶ 播放全部动画' : '⏸ 暂停全部动画' }}</button>
     </div>
 
@@ -159,7 +155,7 @@ watch(query, () => { page.value = 1 })
     <p class="fx-crumb">{{ crumb }}<span v-if="pageCount > 1">，第 {{ page }} / {{ pageCount }} 页（每页 24）</span></p>
 
     <div class="fx-grid">
-      <article v-for="c in pageItems" :key="c.id" class="fx-flip" :class="{ on: flipped[c.id] }" @click="flipCard(c,$event)">
+      <article v-for="c in pageItems" :key="c.id" class="fx-flip" :class="{ on: flipped[c.id] }" @click="flipCard(c,$event)" @mouseleave="flipped[c.id]=false">
         <div class="fx-inner">
           <div class="fx-face fx-front">
             <div class="fx-media" :class="{ motion: c.lib === 'motion' }">
@@ -172,14 +168,14 @@ watch(query, () => { page.value = 1 })
               <span class="fx-eyebrow">{{ c.eye }}</span>
               <h2>{{ c.zh }}</h2>
               <div class="fx-en">{{ c.en }} · {{ c.mean }}</div>
-              <div class="fx-prow"><span>提示词 PROMPT</span>
+              <div class="fx-prow"><span>{{ langOf(c) === 'zh' ? '提示词' : 'PROMPT' }}</span>
                 <div class="fx-seg sm">
                   <button :class="{ on: langOf(c) === 'zh' }" @click="setCardLang(c, 'zh')">中文</button>
                   <button :class="{ on: langOf(c) === 'en' }" @click="setCardLang(c, 'en')">EN</button>
                 </div>
               </div>
               <div class="fx-prompt">{{ promptOf(c) }}</div>
-              <div class="fx-tags"><span v-for="t in c.tags" :key="t">{{ t }}</span></div>
+              <div class="fx-tags"><span v-for="t in (c.tagsZh || c.tags)" :key="t">{{ t }}</span></div>
               <button class="fx-copy" @click="copyPrompt(c)">{{ copiedId === c.id ? '已复制 ✓' : '一键复制' + (langOf(c) === 'zh' ? '中文' : '英文') + '提示词' }}</button>
             </div>
           </div>
@@ -188,7 +184,7 @@ watch(query, () => { page.value = 1 })
             <span class="fx-eyebrow">{{ c.eye }} {{ c.no }}</span>
             <h2>{{ c.zh }} · 详情</h2>
             <div class="fx-en">{{ c.en }}</div>
-            <div class="fx-back-detail">{{ c.detail }}</div>
+            <div class="fx-back-detail">{{ langOf(c) === 'zh' ? c.detail : (c.detailEn || c.detail) }}</div>
           </div>
         </div>
       </article>
@@ -223,7 +219,7 @@ watch(query, () => { page.value = 1 })
 .fx-seg { display: flex; border: 1px solid var(--border-soft); border-radius: 999px; overflow: hidden; background: var(--bg-card); }
 .fx-seg button { border: 0; background: none; padding: 10px 16px; cursor: pointer; font-size: 14px; color: var(--text-sub); }
 .fx-seg button.on { background: var(--brand-main); color: #fff; font-weight: 700; }
-.fx-seg.sm button { padding: 4px 13px; font-size: 12px; }
+.fx-seg.sm button { padding: 4px 13px; font-size: 12px; line-height: 1.2; white-space: nowrap; } .fx-seg.sm { border-radius: 999px; }
 .fx-btn { border: 1px solid var(--border-soft); background: var(--bg-card); color: var(--text-main); border-radius: 999px; padding: 10px 18px; cursor: pointer; font-size: 14px; }
 .fx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .fx-chip { padding: 8px 14px; border: 1px solid var(--border-soft); border-radius: 999px; background: var(--bg-card); color: var(--text-main); cursor: pointer; font-size: 14px; }
@@ -270,15 +266,15 @@ watch(query, () => { page.value = 1 })
 .fx-modal-detail { margin-top: 16px; color: var(--text-sub); font-size: 14px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
 .fx-modal-prompt { margin-top: 10px; padding: 14px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--bg-soft); font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.fx-flip { perspective: 1200px; height: 460px; cursor: pointer; }
-.fx-inner { position: relative; width: 100%; height: 100%; transition: transform .6s; transform-style: preserve-3d; }
-.fx-flip.on .fx-inner { transform: rotateY(180deg); }
-.fx-face { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 1px solid var(--border-soft); border-radius: var(--radius-card); background: var(--bg-card); }
-.fx-back { transform: rotateY(180deg); padding: 18px 20px; overflow-y: auto; }
+.fx-flip { perspective: 1200px; height: 424px; cursor: pointer; }
+.fx-inner { position: relative; width: 100%; height: 100%; transition: transform .55s cubic-bezier(.4,.1,.2,1); transform-style: preserve-3d; will-change: transform; transform: translateZ(0); }
+.fx-flip.on .fx-inner { transform: rotateY(180deg) translateZ(0); }
+.fx-face { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: translateZ(0); border: 1px solid var(--border-soft); border-radius: var(--radius-card); background: var(--bg-card); }
+.fx-back { transform: rotateY(180deg) translateZ(0); padding: 18px 20px; overflow-y: auto; }
 .fx-back h2 { margin: 0 84px 0 0; font-family: var(--font-display); font-size: 21px; font-weight: 600; }
 .fx-back-detail { flex: 1; margin-top: 12px; color: var(--text-sub); font-size: 13px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
-.fx-copy-detail { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; padding: 0; font-size: 16px; border: 1px solid var(--border-soft); border-radius: 999px; background: var(--bg-soft); color: var(--brand-main); cursor: pointer; font-size: 12px; font-weight: 700; }
-.fx-prompt { flex: 1; }
+.fx-copy-detail { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; padding: 0; border: 0; background: none; color: var(--brand-main); cursor: pointer; font-size: 18px; line-height: 1; }
+.fx-prompt { height: 92px; flex: none; } .fx-copy { margin-top: 10px; } .fx-tags { height: 52px; overflow: hidden; }
 .fx-media.motion { aspect-ratio: 539 / 208; }
 @media (max-width: 1100px) { .fx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
