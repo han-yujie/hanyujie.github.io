@@ -202,7 +202,7 @@ export default defineConfig({
     sidebar: {
       '/portfolio/': [
         {
-          text: '作品集',
+          text: '效果库',
           items: [
             { text: '作品总览', link: '/portfolio/' },
             ...sidebarEntries(contentCatalog.cases)
