@@ -118,7 +118,8 @@ onBeforeUnmount(() => { document.body.style.overflow = ''
 })
 watch(pageItems, async () => { await nextTick(); visible.clear(); observeCanvases() })
 watch(query, () => { page.value = 1 })
-watch(modal, async (v) => { document.body.style.overflow = v ? 'hidden' : ''; await nextTick(); observeCanvases() })
+function onEsc(e){ if(e.key==='Escape' && modal.value) closeModal() }
+watch(modal, async (v) => { document.body.style.overflow = v ? 'hidden' : ''; if(v) window.addEventListener('keydown', onEsc); else window.removeEventListener('keydown', onEsc); await nextTick(); observeCanvases() })
 </script>
 
 <template>
@@ -256,7 +257,7 @@ watch(modal, async (v) => { document.body.style.overflow = v ? 'hidden' : ''; aw
 .fx-selchip{border:1px solid var(--border-soft);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--text-main)}
 .fx-selchip button{background:none;border:0;color:#999;cursor:pointer;margin-left:6px}
 .fx-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);animation:fx-fade .28s ease;overscroll-behavior:contain;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
-.fx-modal{background:var(--bg-card);color:var(--text-main);border:1px solid var(--border-soft);box-shadow:0 24px 60px rgba(0,0,0,.25);animation:fx-in .38s cubic-bezier(.22,1.2,.36,1);border-radius:16px;width:100%;max-width:980px;max-height:92vh;overflow-y:auto;padding:16px 20px;position:relative;overscroll-behavior:contain}
+.fx-modal{background:var(--bg-page);color:var(--text-main);border:1px solid var(--border-soft);box-shadow:0 24px 60px rgba(0,0,0,.25);animation:fx-in .38s cubic-bezier(.22,1.2,.36,1);border-radius:16px;width:100%;max-width:980px;max-height:92vh;overflow-y:auto;padding:16px 20px;position:relative;overscroll-behavior:contain}
 .fx-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid var(--border-soft);background:var(--bg-card);color:var(--text-main);font-size:17px;cursor:pointer;z-index:2}
 .fx-mhead{display:flex;align-items:center;gap:12px;color:var(--text-muted);font-size:12.5px;margin-bottom:14px}.fx-mhead b{color:var(--text-main)}.fx-hbtn{background:none;border:0;color:var(--text-muted);font-size:15px;cursor:pointer;padding:4px 8px}
 .fx-cols{display:grid;grid-template-columns:1.15fr 1fr;gap:20px}@media(max-width:760px){.fx-cols{grid-template-columns:1fr}}
