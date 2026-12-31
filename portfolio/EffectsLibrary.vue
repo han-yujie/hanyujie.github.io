@@ -15,6 +15,7 @@ const paused = ref(false)
 const cardLang = reactive({})
 const copiedId = ref('')
 const selected = reactive({}); const selList = computed(() => EFFECTS.filter(c => selected[c.id])); const trayOpen = ref(false); const modal = ref(null); const modalClosing = ref(false)
+function stepModal(d){ const list = filtered.value; const i = list.findIndex(c => c.id === modal.value.id); const n = list[(i + d + list.length) % list.length]; if (n) modal.value = n }
 function closeModal(){ modalClosing.value = true; setTimeout(() => { modal.value = null; modalClosing.value = false }, 300) }
 function toggleSel(c){ selected[c.id] = !selected[c.id] }
 async function copyText(text){ try{ await navigator.clipboard.writeText(text) }catch{ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove() } }
@@ -179,22 +180,41 @@ watch(modal, async (v) => { document.body.style.overflow = v ? 'hidden' : ''; aw
     </div>
     <div v-if="modal" class="fx-overlay" :class="{closing:modalClosing}" @click.self="closeModal">
       <div class="fx-modal">
-        <button class="fx-close" @click="closeModal">✕</button>
-        <div class="fx-mhead"><b>{{ modal.no }}</b><span>{{ modal.eye }}</span></div>
+        <div class="fx-mhead"><b>{{ modal.no }}</b><span>{{ modal.eye }}</span><span class="fx-sp"></span>
+          <button class="fx-hbtn" @click="paused = !paused">{{ paused ? '▶' : '⏸' }}</button>
+          <button class="fx-hbtn" @click="stepModal(-1)">‹</button>
+          <button class="fx-hbtn" @click="stepModal(1)">›</button>
+          <button class="fx-hbtn" @click="closeModal">✕</button>
+        </div>
         <div class="fx-cols">
           <div>
             <div class="fx-mmedia">
               <canvas v-if="modal.lib==='motion'" class="fx-canvas" :width="modal.w" :height="modal.h" :data-pack="modal.pack" :data-idx="modal.idx" :data-cycle="modal.cycle"></canvas>
               <img v-else :src="modal.image" :alt="modal.en" />
             </div>
-            <h2>{{ modal.zh }}</h2><div class="fx-sub">{{ modal.en }}<span v-if="modal.lib==='motion'"> · {{ modal.w }}×{{ modal.h }} px · {{ modal.cycle }} s</span></div>
+            <h2>{{ modal.zh }}</h2>
+            <div class="fx-sub"><span v-if="modal.lib==='motion'">{{ modal.ja }} · {{ modal.w }}×{{ modal.h }} px，{{ modal.cycle }} s 循环</span><span v-else>{{ modal.en }}</span></div>
             <p class="fx-mean">{{ modal.mean }}</p>
-            <div class="fx-detail">{{ modal.detail }}</div>
+            <template v-if="modal.lib==='motion'">
+              <p class="fx-txt">{{ modal.summaryZh }}</p>
+              <div class="fx-lbl">如何向 AI 提问</div><div class="fx-ask">{{ modal.pzh }}</div>
+              <div class="fx-lbl">动态规格</div><ul class="fx-spec"><li v-for="t in modal.specZh" :key="t">{{ t }}</li></ul>
+              <div class="fx-lbl">用途</div><p class="fx-txt">{{ modal.useZh }}</p>
+            </template>
+            <div v-else class="fx-detail">{{ modal.detail }}</div>
           </div>
           <div>
             <button class="fx-big fx-picked" :class="{on:selected[modal.id]}" @click="toggleSel(modal)">{{ selected[modal.id] ? '☑ 已选' : '☐ 选择' }}</button>
             <button class="fx-big fx-copyp" @click="copyModal('prompt')">{{ copiedModal==='prompt' ? '已复制 ✓' : '复制提示词' }}</button>
+            <button v-if="modal.lib==='motion'" class="fx-big fx-copyc" @click="copyModal('code')">{{ copiedModal==='code' ? '已复制 ✓' : '复制代码' }}</button>
             <div class="fx-pbox">{{ modal.fullZh }}</div>
+            <template v-if="modal.lib==='motion'">
+              <details class="fx-viewcode"><summary>▶ 查看代码</summary><pre>{{ modal.code }}</pre></details>
+              <div class="fx-links">
+                <a :href="'https://showheyohtaki.github.io/motion-prompt/api/v1/kit/' + modal.pack + '.js'" target="_blank" rel="noopener">共享辅助代码（kit/{{ modal.pack }}.js）</a>
+                <a :href="'https://showheyohtaki.github.io/motion-prompt/api/v1/en/e/' + modal.no.slice(1) + '.txt'" target="_blank" rel="noopener">带规格的代码（{{ modal.no.slice(1) }}.txt）</a>
+              </div>
+            </template>
           </div>
         </div>
       </div>
@@ -236,9 +256,9 @@ watch(modal, async (v) => { document.body.style.overflow = v ? 'hidden' : ''; aw
 .fx-selchip{border:1px solid var(--border-soft);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--text-main)}
 .fx-selchip button{background:none;border:0;color:#999;cursor:pointer;margin-left:6px}
 .fx-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);animation:fx-fade .28s ease;overscroll-behavior:contain;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
-.fx-modal{background:var(--bg-card);color:var(--text-main);border:1px solid var(--border-soft);box-shadow:0 24px 60px rgba(0,0,0,.25);animation:fx-in .38s cubic-bezier(.22,1.2,.36,1);border-radius:16px;width:100%;max-width:820px;max-height:92vh;overflow-y:auto;padding:20px;position:relative}
+.fx-modal{background:var(--bg-card);color:var(--text-main);border:1px solid var(--border-soft);box-shadow:0 24px 60px rgba(0,0,0,.25);animation:fx-in .38s cubic-bezier(.22,1.2,.36,1);border-radius:16px;width:100%;max-width:980px;max-height:92vh;overflow-y:auto;padding:16px 20px;position:relative;overscroll-behavior:contain}
 .fx-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid var(--border-soft);background:var(--bg-card);color:var(--text-main);font-size:17px;cursor:pointer;z-index:2}
-.fx-mhead{display:flex;gap:12px;color:var(--text-muted);font-size:12px;margin-bottom:14px;padding-right:52px}
+.fx-mhead{display:flex;align-items:center;gap:12px;color:var(--text-muted);font-size:12.5px;margin-bottom:14px}.fx-mhead b{color:var(--text-main)}.fx-hbtn{background:none;border:0;color:var(--text-muted);font-size:15px;cursor:pointer;padding:4px 8px}
 .fx-cols{display:grid;grid-template-columns:1.15fr 1fr;gap:20px}@media(max-width:760px){.fx-cols{grid-template-columns:1fr}}
 .fx-mmedia{aspect-ratio:539/208;background:#16264d;border-radius:12px;overflow:hidden}
 .fx-mmedia canvas,.fx-mmedia img{width:100%;height:100%;display:block;object-fit:cover}
@@ -249,6 +269,9 @@ watch(modal, async (v) => { document.body.style.overflow = v ? 'hidden' : ''; aw
 .fx-big{width:100%;padding:13px;border-radius:11px;font-weight:700;cursor:pointer;margin-bottom:10px;font-size:14px}
 .fx-picked{border:2px solid var(--brand-main);background:none;color:var(--brand-main)}.fx-picked.on{background:var(--brand-main);color:#fff}
 .fx-copyp{border:0;background:var(--brand-main);color:#fff}
+.fx-copyc{border:1px solid var(--border-soft);background:var(--bg-card);color:var(--text-main)}
+.fx-viewcode{margin-top:12px;font-size:13px}.fx-viewcode pre{white-space:pre-wrap;font-size:11.5px;line-height:1.6;color:var(--text-muted);max-height:300px;overflow-y:auto}
+.fx-links{margin-top:12px;font-size:12.5px}.fx-links a{color:var(--text-muted);margin-right:16px}
 .fx-pbox{border:1px solid var(--border-soft);border-radius:11px;padding:13px;font-size:12px;line-height:1.7;white-space:pre-wrap;height:340px;overflow-y:auto;color:var(--text-muted);overscroll-behavior:contain}
 .fx-foot{color:var(--text-muted);font-size:12px;margin-top:20px}
 @keyframes fx-fade{from{opacity:0}to{opacity:1}}
