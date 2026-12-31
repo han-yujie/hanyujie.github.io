@@ -22,7 +22,7 @@ async function copyAll(){ if(!selList.value.length) return; await copyText(selLi
 const copiedModal = ref('')
 const copiedInstall = ref('')
 async function copyInstall(kind){ await copyText(kind==='cmd' ? 'npx skills add showheyohtaki/motion-prompt' : '请阅读 https://github.com/showheyohtaki/motion-prompt 并在此环境中安装 motion-prompt 技能。安装完成后，请用三行文字告诉我如何使用它。'); copiedInstall.value=kind; setTimeout(()=>copiedInstall.value='',1500) }
-async function copyModal(kind){ if(!modal.value) return; await copyText(kind==='code' ? (modal.value.code||'') : modal.value.full); copiedModal.value=kind; setTimeout(()=>copiedModal.value='',1500) }
+async function copyModal(kind){ if(!modal.value) return; await copyText(kind==='code' ? (modal.value.code||'') : modal.value.fullZh); copiedModal.value=kind; setTimeout(()=>copiedModal.value='',1500) }
 const copiedDetailId = ref('')
 async function copyDetail(c){ try{ await navigator.clipboard.writeText(c.detail) }catch{ const ta=document.createElement('textarea'); ta.value=c.detail; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove() } copiedDetailId.value=c.id; setTimeout(()=>{ if(copiedDetailId.value===c.id) copiedDetailId.value='' },1500) }
 
@@ -191,9 +191,9 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
             <div class="fx-detail">{{ modal.detail }}</div>
           </div>
           <div>
-            <button class="fx-big fx-picked" :class="{on:selected[modal.id]}" @click="toggleSel(modal)">{{ selected[modal.id] ? '☑ Picked' : '☐ Pick' }}</button>
+            <button class="fx-big fx-picked" :class="{on:selected[modal.id]}" @click="toggleSel(modal)">{{ selected[modal.id] ? '☑ 已选' : '☐ 选择' }}</button>
             <button class="fx-big fx-copyp" @click="copyModal('prompt')">{{ copiedModal==='prompt' ? '已复制 ✓' : '复制提示词' }}</button>
-            <div class="fx-pbox">{{ modal.full }}</div>
+            <div class="fx-pbox">{{ modal.fullZh }}</div>
           </div>
         </div>
       </div>
@@ -234,8 +234,8 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
 .fx-selchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .fx-selchip{border:1px solid var(--border-soft);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--text-main)}
 .fx-selchip button{background:none;border:0;color:#999;cursor:pointer;margin-left:6px}
-.fx-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:24px;overflow-y:auto}
-.fx-modal{background:#1c1c1e;color:#fff;border-radius:16px;width:100%;max-width:920px;padding:20px;position:relative}
+.fx-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+.fx-modal{background:#1c1c1e;color:#fff;border-radius:16px;width:100%;max-width:820px;max-height:92vh;overflow-y:auto;padding:20px;position:relative}
 .fx-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid #555;background:#2a2a2c;color:#fff;font-size:17px;cursor:pointer;z-index:2}
 .fx-mhead{display:flex;gap:12px;color:#bbb;font-size:12px;margin-bottom:14px;padding-right:52px}
 .fx-cols{display:grid;grid-template-columns:1.15fr 1fr;gap:20px}@media(max-width:760px){.fx-cols{grid-template-columns:1fr}}
