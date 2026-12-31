@@ -162,7 +162,7 @@ watch(query, () => { page.value = 1 })
       <article v-for="c in pageItems" :key="c.id" class="fx-flip" :class="{ on: flipped[c.id] }" @click="flipCard(c,$event)">
         <div class="fx-inner">
           <div class="fx-face fx-front">
-            <div class="fx-media">
+            <div class="fx-media" :class="{ motion: c.lib === 'motion' }">
               <span v-if="c.no" class="fx-badge">{{ c.no }}</span>
               <canvas v-if="c.lib === 'motion'" class="fx-canvas" :width="c.w" :height="c.h"
                 :data-pack="c.pack" :data-idx="c.idx" :data-cycle="c.cycle" :aria-label="c.zh + '动态样例'"></canvas>
@@ -184,12 +184,11 @@ watch(query, () => { page.value = 1 })
             </div>
           </div>
           <div class="fx-face fx-back">
-            <button class="fx-copy-detail" @click="copyDetail(c)">{{ copiedDetailId === c.id ? '已复制 ✓' : '复制详情' }}</button>
+            <button class="fx-copy-detail" :title="copiedDetailId === c.id ? '已复制' : '复制详情'" @click="copyDetail(c)">{{ copiedDetailId === c.id ? '✓' : '⧉' }}</button>
             <span class="fx-eyebrow">{{ c.eye }} {{ c.no }}</span>
             <h2>{{ c.zh }} · 详情</h2>
             <div class="fx-en">{{ c.en }}</div>
             <div class="fx-back-detail">{{ c.detail }}</div>
-            <div class="fx-tags"><span v-for="t in c.tags" :key="t">{{ t }}</span></div>
           </div>
         </div>
       </article>
@@ -278,8 +277,9 @@ watch(query, () => { page.value = 1 })
 .fx-back { transform: rotateY(180deg); padding: 18px 20px; overflow-y: auto; }
 .fx-back h2 { margin: 0 84px 0 0; font-family: var(--font-display); font-size: 21px; font-weight: 600; }
 .fx-back-detail { flex: 1; margin-top: 12px; color: var(--text-sub); font-size: 13px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
-.fx-copy-detail { position: absolute; top: 14px; right: 14px; padding: 7px 12px; border: 1px solid var(--border-soft); border-radius: 999px; background: var(--bg-soft); color: var(--brand-main); cursor: pointer; font-size: 12px; font-weight: 700; }
+.fx-copy-detail { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; padding: 0; font-size: 16px; border: 1px solid var(--border-soft); border-radius: 999px; background: var(--bg-soft); color: var(--brand-main); cursor: pointer; font-size: 12px; font-weight: 700; }
 .fx-prompt { flex: 1; }
+.fx-media.motion { aspect-ratio: 539 / 208; }
 @media (max-width: 1100px) { .fx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .fx-head h1 { font-size: 28px; }
