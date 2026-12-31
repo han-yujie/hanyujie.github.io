@@ -14,8 +14,10 @@ const globalLang = ref('zh')
 const paused = ref(false)
 const cardLang = reactive({})
 const copiedId = ref('')
-const openId = ref('')
-function toggleDetail(c,e){ if(e.target.closest('button')) return; openId.value = openId.value===c.id?'':c.id }
+const flipped = reactive({})
+function flipCard(c,e){ if(e.target.closest('button')) return; flipped[c.id]=!flipped[c.id] }
+const copiedDetailId = ref('')
+async function copyDetail(c){ try{ await navigator.clipboard.writeText(c.detail) }catch{ const ta=document.createElement('textarea'); ta.value=c.detail; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove() } copiedDetailId.value=c.id; setTimeout(()=>{ if(copiedDetailId.value===c.id) copiedDetailId.value='' },1500) }
 
 const searching = computed(() => query.value.trim().length > 0)
 
@@ -157,30 +159,38 @@ watch(query, () => { page.value = 1 })
     <p class="fx-crumb">{{ crumb }}<span v-if="pageCount > 1">，第 {{ page }} / {{ pageCount }} 页（每页 24）</span></p>
 
     <div class="fx-grid">
-      <article v-for="c in pageItems" :key="c.id" class="fx-card" :class="{ open: openId === c.id }" @click="toggleDetail(c,$event)">
-        <div class="fx-media">
-          <span v-if="c.no" class="fx-badge">{{ c.no }}</span>
-          <canvas v-if="c.lib === 'motion'" class="fx-canvas" :width="c.w" :height="c.h"
-            :data-pack="c.pack" :data-idx="c.idx" :data-cycle="c.cycle" :aria-label="c.zh + '动态样例'"></canvas>
-          <img v-else :src="c.image" :alt="c.zh + '样例'" loading="lazy" />
-        </div>
-        <div class="fx-body">
-          <span class="fx-eyebrow">{{ c.eye }}</span>
-          <h2>{{ c.zh }}</h2>
-          <div class="fx-en">{{ c.en }}</div>
-          <p class="fx-mean">{{ c.mean }}</p>
-          <div class="fx-prow">
-            <span>提示词 PROMPT</span>
-            <div class="fx-seg sm">
-              <button :class="{ on: langOf(c) === 'zh' }" @click="setCardLang(c, 'zh')">中文</button>
-              <button :class="{ on: langOf(c) === 'en' }" @click="setCardLang(c, 'en')">EN</button>
+      <article v-for="c in pageItems" :key="c.id" class="fx-flip" :class="{ on: flipped[c.id] }" @click="flipCard(c,$event)">
+        <div class="fx-inner">
+          <div class="fx-face fx-front">
+            <div class="fx-media">
+              <span v-if="c.no" class="fx-badge">{{ c.no }}</span>
+              <canvas v-if="c.lib === 'motion'" class="fx-canvas" :width="c.w" :height="c.h"
+                :data-pack="c.pack" :data-idx="c.idx" :data-cycle="c.cycle" :aria-label="c.zh + '动态样例'"></canvas>
+              <img v-else :src="c.image" :alt="c.zh + '样例'" loading="lazy" />
+            </div>
+            <div class="fx-body">
+              <span class="fx-eyebrow">{{ c.eye }}</span>
+              <h2>{{ c.zh }}</h2>
+              <div class="fx-en">{{ c.en }} · {{ c.mean }}</div>
+              <div class="fx-prow"><span>提示词 PROMPT</span>
+                <div class="fx-seg sm">
+                  <button :class="{ on: langOf(c) === 'zh' }" @click="setCardLang(c, 'zh')">中文</button>
+                  <button :class="{ on: langOf(c) === 'en' }" @click="setCardLang(c, 'en')">EN</button>
+                </div>
+              </div>
+              <div class="fx-prompt">{{ promptOf(c) }}</div>
+              <div class="fx-tags"><span v-for="t in c.tags" :key="t">{{ t }}</span></div>
+              <button class="fx-copy" @click="copyPrompt(c)">{{ copiedId === c.id ? '已复制 ✓' : '一键复制' + (langOf(c) === 'zh' ? '中文' : '英文') + '提示词' }}</button>
             </div>
           </div>
-          <div class="fx-prompt">{{ promptOf(c) }}</div>
-          <button v-if="c.detail" class="fx-detail-btn" @click="openId = openId === c.id ? '' : c.id">{{ openId === c.id ? '收起详情 ▲' : '详情说明（点卡片也可展开）▼' }}</button>
-          <div v-if="c.detail && openId === c.id" class="fx-detail">{{ c.detail }}</div>
-          <div class="fx-tags"><span v-for="t in c.tags" :key="t">{{ t }}</span></div>
-          <button class="fx-copy" @click="copyPrompt(c)">{{ copiedId === c.id ? '已复制 ✓' : '一键复制' + (langOf(c) === 'zh' ? '中文' : '英文') + '提示词' }}</button>
+          <div class="fx-face fx-back">
+            <button class="fx-copy-detail" @click="copyDetail(c)">{{ copiedDetailId === c.id ? '已复制 ✓' : '复制详情' }}</button>
+            <span class="fx-eyebrow">{{ c.eye }} {{ c.no }}</span>
+            <h2>{{ c.zh }} · 详情</h2>
+            <div class="fx-en">{{ c.en }}</div>
+            <div class="fx-back-detail">{{ c.detail }}</div>
+            <div class="fx-tags"><span v-for="t in c.tags" :key="t">{{ t }}</span></div>
+          </div>
         </div>
       </article>
     </div>
@@ -191,6 +201,7 @@ watch(query, () => { page.value = 1 })
       <button v-for="p in pageCount" :key="p" :class="{ on: p === page }" @click="page = p">{{ p }}</button>
       <button :disabled="page === pageCount" @click="page++">下一页</button>
     </div>
+
 
     <p class="fx-license">动态样例代码采用 MIT 许可，许可声明保留于此。</p>
   </div>
@@ -224,23 +235,23 @@ watch(query, () => { page.value = 1 })
 .fx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 16px; }
 .fx-card { cursor: pointer; display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid var(--border-soft); border-radius: var(--radius-card); background: var(--bg-card); transition: transform var(--transition-smooth), border-color var(--transition-smooth), box-shadow var(--transition-smooth); }
 .fx-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-card); transform: translateY(-4px); }
-.fx-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-bottom: 1px solid var(--border-soft); background: var(--bg-soft); }
+.fx-media { position: relative; aspect-ratio: 21 / 9; overflow: hidden; border-bottom: 1px solid var(--border-soft); background: var(--bg-soft); }
 .fx-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .fx-canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
 .fx-badge { position: absolute; top: 12px; left: 12px; z-index: 2; padding: 4px 10px; border-radius: 999px; background: rgba(30, 22, 14, .72); color: #fff; font-size: 12px; }
-.fx-body { display: flex; flex: 1; flex-direction: column; padding: 18px 20px 20px; }
+.fx-body { display: flex; flex: 1; flex-direction: column; padding: 14px 16px 16px; }
 .fx-eyebrow { margin-bottom: 9px; color: var(--brand-main); font-size: 11px; font-weight: 700; letter-spacing: .08em; }
 .fx-body h2 { margin: 0; color: var(--text-main); font-family: var(--font-display); font-size: 21px; font-weight: 600; line-height: 1.5; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .fx-en { margin-top: 2px; color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
 .fx-mean { margin: 8px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--text-sub); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
-.fx-prow { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+.fx-prow { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
 .fx-prow span { font-size: 11px; letter-spacing: .12em; color: var(--text-muted); font-weight: 700; }
-.fx-prompt { height: 86px; overflow-y: auto; margin-top: 10px; padding: 12px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--bg-soft); color: var(--text-main); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
-.fx-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+.fx-prompt { height: 62px; overflow-y: auto; margin-top: 10px; padding: 12px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--bg-soft); color: var(--text-main); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
+.fx-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 .fx-tags span { padding: 6px 9px; border: 1px solid var(--border-soft); border-radius: 7px; background: var(--bg-soft); color: var(--text-sub); font-size: 11px; font-weight: 600; line-height: 1; }
 .fx-detail-btn { margin-top: 12px; padding: 9px; border: 1px solid var(--border-soft); border-radius: 10px; background: transparent; color: var(--brand-main); cursor: pointer; font-size: 13px; font-weight: 700; }
 .fx-detail { max-height: 320px; overflow-y: auto; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--bg-soft); color: var(--text-sub); font-size: 13px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
-.fx-copy { margin-top: 18px; padding: 12px; border: 0; border-radius: 12px; background: var(--brand-main); color: #fff; cursor: pointer; font-size: 14px; font-weight: 700; }
+.fx-copy { margin-top: 12px; padding: 10px; border: 0; border-radius: 12px; background: var(--brand-main); color: #fff; cursor: pointer; font-size: 14px; font-weight: 700; }
 .fx-copy:hover { filter: brightness(1.08); }
 .fx-empty { margin-top: 24px; color: var(--text-muted); }
 .fx-pager { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin-top: 34px; }
@@ -248,6 +259,27 @@ watch(query, () => { page.value = 1 })
 .fx-pager button.on { background: var(--brand-main); border-color: var(--brand-main); color: #fff; font-weight: 700; }
 .fx-pager button:disabled { opacity: .45; cursor: default; }
 .fx-license { margin-top: 40px; text-align: center; color: var(--text-muted); font-size: 12px; }
+
+.fx-more { margin-top: 10px; color: var(--brand-main); font-size: 13px; font-weight: 700; }
+.fx-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.62); }
+.fx-modal { position: relative; width: min(760px, 100%); max-height: 90vh; overflow-y: auto; border-radius: var(--radius-card); background: var(--bg-card); color: var(--text-main); }
+.fx-close { position: absolute; top: 12px; right: 12px; z-index: 2; width: 36px; height: 36px; border: 0; border-radius: 999px; background: rgba(30,22,14,.72); color: #fff; cursor: pointer; font-size: 15px; }
+.fx-modal-media { aspect-ratio: 21 / 9; overflow: hidden; background: var(--bg-soft); }
+.fx-modal-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fx-modal-body { display: flex; flex-direction: column; padding: 22px 26px 26px; }
+.fx-modal-body h2 { margin: 0; font-family: var(--font-display); font-size: 28px; font-weight: 600; }
+.fx-modal-detail { margin-top: 16px; color: var(--text-sub); font-size: 14px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fx-modal-prompt { margin-top: 10px; padding: 14px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--bg-soft); font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.fx-flip { perspective: 1200px; height: 460px; cursor: pointer; }
+.fx-inner { position: relative; width: 100%; height: 100%; transition: transform .6s; transform-style: preserve-3d; }
+.fx-flip.on .fx-inner { transform: rotateY(180deg); }
+.fx-face { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 1px solid var(--border-soft); border-radius: var(--radius-card); background: var(--bg-card); }
+.fx-back { transform: rotateY(180deg); padding: 18px 20px; overflow-y: auto; }
+.fx-back h2 { margin: 0 84px 0 0; font-family: var(--font-display); font-size: 21px; font-weight: 600; }
+.fx-back-detail { flex: 1; margin-top: 12px; color: var(--text-sub); font-size: 13px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fx-copy-detail { position: absolute; top: 14px; right: 14px; padding: 7px 12px; border: 1px solid var(--border-soft); border-radius: 999px; background: var(--bg-soft); color: var(--brand-main); cursor: pointer; font-size: 12px; font-weight: 700; }
+.fx-prompt { flex: 1; }
 @media (max-width: 1100px) { .fx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .fx-head h1 { font-size: 28px; }
