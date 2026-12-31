@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, withBase } from 'vitepress'
 import ThemeToggle from './ThemeToggle.vue'
+import LanguageSwitcher from './LanguageSwitcher.vue'
 import SiteSearch from './SiteSearch.vue'
 import BrandMark from './BrandMark.vue'
 import { navItems } from '../.shared/siteNavigation.js'
@@ -209,6 +210,7 @@ onUnmounted(() => {
 
     <div class="site-header__actions">
       <SiteSearch @open-change="searchOpen = $event" />
+      <LanguageSwitcher />
       <ThemeToggle />
       <a class="site-header__contact" href="mailto:1442855983@qq.com">联系我</a>
       <button
