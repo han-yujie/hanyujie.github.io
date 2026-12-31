@@ -211,12 +211,13 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
 .fx-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 18px}
 @media(max-width:1100px){.fx-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.fx-grid{grid-template-columns:repeat(2,1fr)}}
-.fx-card{cursor:pointer;container-type:inline-size;min-width:0}
+.fx-card{cursor:pointer;container-type:inline-size;min-width:0;border:2px solid transparent;border-radius:14px;padding:4px;transition:border-color .2s}
+.fx-card.sel{border-color:var(--brand-main)}
 .fx-media{aspect-ratio:539/208;border-radius:12px;overflow:hidden;position:relative;background:#16264d}
 .fx-media canvas,.fx-media img{width:100%;height:100%;display:block;object-fit:cover}
 .fx-pick{position:absolute;top:3cqw;right:3cqw;z-index:3;background:rgba(0,0,0,.72);color:#fff;border:0;border-radius:999px;padding:2.2cqw 4.5cqw;font-size:4.6cqw;cursor:pointer;display:flex;gap:2cqw;align-items:center;line-height:1}
 .fx-box{width:5cqw;height:5cqw;border:.6cqw solid #fff;border-radius:1.4cqw;display:inline-flex;align-items:center;justify-content:center;font-size:4cqw;flex:none}
-.fx-card.sel .fx-pick{background:#e0655f}
+.fx-card.sel .fx-pick{background:var(--brand-main)}
 .fx-meta{display:flex;gap:10px;margin-top:10px}.fx-num{color:var(--text-muted);font-size:12px;padding-top:3px}
 .fx-name{font-weight:700}.fx-sub{color:var(--text-muted);font-size:11px;margin-top:2px}
 .fx-pager{display:flex;gap:6px;justify-content:center;margin:22px 0}
@@ -224,7 +225,7 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
 .fx-pager button.on{background:var(--brand-main);color:#fff}
 .fx-tray{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(var(--page-width),100%);background:#111;color:#fff;padding:14px 18px;z-index:40;border-radius:14px 14px 0 0}
 .fx-trayhead{display:flex;align-items:center;gap:14px}.fx-toggle{background:none;border:0;color:#fff;font-weight:700;cursor:pointer;font-size:14px}
-.fx-sp{flex:1}.fx-copyall{background:#ff7a5c;color:#fff;border:0;border-radius:10px;padding:11px 22px;font-weight:700;cursor:pointer}
+.fx-sp{flex:1}.fx-copyall{background:var(--brand-main);color:#fff;border:0;border-radius:10px;padding:11px 22px;font-weight:700;cursor:pointer}
 .fx-selchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .fx-selchip{border:1px solid #444;border-radius:999px;padding:6px 12px;font-size:12px;color:#ddd}
 .fx-selchip button{background:none;border:0;color:#999;cursor:pointer;margin-left:6px}
@@ -240,8 +241,8 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
 .fx-ask{background:#2a2a2c;border:1px solid #3a3a3c;border-radius:10px;padding:12px;font-size:13px;line-height:1.7}
 .fx-spec{color:#bbb;font-size:12.5px;line-height:1.8;padding-left:16px}
 .fx-big{width:100%;padding:13px;border-radius:11px;font-weight:700;cursor:pointer;margin-bottom:10px;font-size:14px}
-.fx-picked{border:2px solid #ff7a5c;background:none;color:#ff7a5c}.fx-picked.on{background:#ff7a5c;color:#fff}
-.fx-copyp{border:0;background:#ff7a5c;color:#fff}
+.fx-picked{border:2px solid var(--brand-main);background:none;color:var(--brand-main)}.fx-picked.on{background:var(--brand-main);color:#fff}
+.fx-copyp{border:0;background:var(--brand-main);color:#fff}
 .fx-pbox{background:#2a2a2c;border:1px solid #3a3a3c;border-radius:11px;padding:13px;font-size:12px;line-height:1.7;white-space:pre-wrap;height:340px;overflow-y:auto;color:#ddd}
 .fx-foot{color:var(--text-muted);font-size:12px;margin-top:20px}
 </style>
