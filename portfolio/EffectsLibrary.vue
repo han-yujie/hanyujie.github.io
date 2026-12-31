@@ -14,7 +14,8 @@ const globalLang = ref('zh')
 const paused = ref(false)
 const cardLang = reactive({})
 const copiedId = ref('')
-const selected = reactive({}); const selList = computed(() => EFFECTS.filter(c => selected[c.id])); const trayOpen = ref(false); const modal = ref(null)
+const selected = reactive({}); const selList = computed(() => EFFECTS.filter(c => selected[c.id])); const trayOpen = ref(false); const modal = ref(null); const modalClosing = ref(false)
+function closeModal(){ modalClosing.value = true; setTimeout(() => { modal.value = null; modalClosing.value = false }, 300) }
 function toggleSel(c){ selected[c.id] = !selected[c.id] }
 async function copyText(text){ try{ await navigator.clipboard.writeText(text) }catch{ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove() } }
 const copiedAll = ref(false)
@@ -109,14 +110,14 @@ onMounted(async () => {
   observeCanvases()
   raf = requestAnimationFrame(draw)
 })
-onBeforeUnmount(() => {
+onBeforeUnmount(() => { document.body.style.overflow = ''
   cancelAnimationFrame(raf)
   if (observer) observer.disconnect()
   visible.clear()
 })
 watch(pageItems, async () => { await nextTick(); visible.clear(); observeCanvases() })
 watch(query, () => { page.value = 1 })
-watch(modal, async () => { await nextTick(); observeCanvases() })
+watch(modal, async (v) => { document.body.style.overflow = v ? 'hidden' : ''; await nextTick(); observeCanvases() })
 </script>
 
 <template>
@@ -176,9 +177,9 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
         <span v-for="(c,i) in selList" :key="c.id" class="fx-selchip">{{ i+1 }}　{{ c.no }} {{ c.zh }}<button @click="toggleSel(c)">✕</button></span>
       </div>
     </div>
-    <div v-if="modal" class="fx-overlay" @click.self="modal=null">
+    <div v-if="modal" class="fx-overlay" :class="{closing:modalClosing}" @click.self="closeModal">
       <div class="fx-modal">
-        <button class="fx-close" @click="modal=null">✕</button>
+        <button class="fx-close" @click="closeModal">✕</button>
         <div class="fx-mhead"><b>{{ modal.no }}</b><span>{{ modal.eye }}</span></div>
         <div class="fx-cols">
           <div>
@@ -234,22 +235,26 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
 .fx-selchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .fx-selchip{border:1px solid var(--border-soft);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--text-main)}
 .fx-selchip button{background:none;border:0;color:#999;cursor:pointer;margin-left:6px}
-.fx-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
-.fx-modal{background:#1c1c1e;color:#fff;border-radius:16px;width:100%;max-width:820px;max-height:92vh;overflow-y:auto;padding:20px;position:relative}
-.fx-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid #555;background:#2a2a2c;color:#fff;font-size:17px;cursor:pointer;z-index:2}
-.fx-mhead{display:flex;gap:12px;color:#bbb;font-size:12px;margin-bottom:14px;padding-right:52px}
+.fx-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);animation:fx-fade .28s ease;overscroll-behavior:contain;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+.fx-modal{background:var(--bg-card);color:var(--text-main);border:1px solid var(--border-soft);box-shadow:0 24px 60px rgba(0,0,0,.25);animation:fx-in .38s cubic-bezier(.22,1.2,.36,1);border-radius:16px;width:100%;max-width:820px;max-height:92vh;overflow-y:auto;padding:20px;position:relative}
+.fx-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid var(--border-soft);background:var(--bg-card);color:var(--text-main);font-size:17px;cursor:pointer;z-index:2}
+.fx-mhead{display:flex;gap:12px;color:var(--text-muted);font-size:12px;margin-bottom:14px;padding-right:52px}
 .fx-cols{display:grid;grid-template-columns:1.15fr 1fr;gap:20px}@media(max-width:760px){.fx-cols{grid-template-columns:1fr}}
 .fx-mmedia{aspect-ratio:539/208;background:#16264d;border-radius:12px;overflow:hidden}
 .fx-mmedia canvas,.fx-mmedia img{width:100%;height:100%;display:block;object-fit:cover}
 .fx-modal h2{margin:16px 0 4px;font-size:30px}.fx-mean{font-weight:700}
-.fx-txt{color:#bbb;font-size:13px;line-height:1.75}.fx-lbl{color:#999;font-size:12px;margin:16px 0 7px}
-.fx-ask{background:#2a2a2c;border:1px solid #3a3a3c;border-radius:10px;padding:12px;font-size:13px;line-height:1.7}
-.fx-spec{color:#bbb;font-size:12.5px;line-height:1.8;padding-left:16px}.fx-detail{color:#bbb;font-size:13px;line-height:1.8;white-space:pre-wrap}
+.fx-txt{color:var(--text-muted);font-size:13px;line-height:1.75}.fx-lbl{color:#999;font-size:12px;margin:16px 0 7px}
+.fx-ask{border:1px solid var(--border-soft);border-radius:10px;padding:12px;font-size:13px;line-height:1.7}
+.fx-spec{color:#bbb;font-size:12.5px;line-height:1.8;padding-left:16px}.fx-detail{color:var(--text-muted);font-size:13px;line-height:1.8;white-space:pre-wrap}
 .fx-big{width:100%;padding:13px;border-radius:11px;font-weight:700;cursor:pointer;margin-bottom:10px;font-size:14px}
 .fx-picked{border:2px solid var(--brand-main);background:none;color:var(--brand-main)}.fx-picked.on{background:var(--brand-main);color:#fff}
 .fx-copyp{border:0;background:var(--brand-main);color:#fff}
-.fx-pbox{background:#2a2a2c;border:1px solid #3a3a3c;border-radius:11px;padding:13px;font-size:12px;line-height:1.7;white-space:pre-wrap;height:340px;overflow-y:auto;color:#ddd}
+.fx-pbox{border:1px solid var(--border-soft);border-radius:11px;padding:13px;font-size:12px;line-height:1.7;white-space:pre-wrap;height:340px;overflow-y:auto;color:var(--text-muted);overscroll-behavior:contain}
 .fx-foot{color:var(--text-muted);font-size:12px;margin-top:20px}
+@keyframes fx-fade{from{opacity:0}to{opacity:1}}
+@keyframes fx-in{from{opacity:0;transform:translateY(26px) scale(.96)}60%{opacity:1;transform:translateY(-4px) scale(1.005)}to{opacity:1;transform:none}}
+@keyframes fx-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(18px) scale(.97)}}
+.fx-overlay.closing .fx-modal{animation:fx-out .3s cubic-bezier(.55,0,.85,.4) forwards}
 .fx-install{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}@media(max-width:760px){.fx-install{grid-template-columns:1fr}}
 .fx-ibox{border:1px solid var(--border-soft);background:var(--bg-card);border-radius:14px;padding:14px 16px}
 .fx-ibox h3{margin:0 0 6px;font-size:14px;color:var(--brand-main)}
