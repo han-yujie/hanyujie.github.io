@@ -20,6 +20,8 @@ async function copyText(text){ try{ await navigator.clipboard.writeText(text) }c
 const copiedAll = ref(false)
 async function copyAll(){ if(!selList.value.length) return; await copyText(selList.value.map(c=>c.full).join('\n\n---\n\n')); copiedAll.value=true; setTimeout(()=>copiedAll.value=false,1500) }
 const copiedModal = ref('')
+const copiedInstall = ref('')
+async function copyInstall(kind){ await copyText(kind==='cmd' ? 'npx skills add showheyohtaki/motion-prompt' : '请阅读 https://github.com/showheyohtaki/motion-prompt 并在此环境中安装 motion-prompt 技能。安装完成后，请用三行文字告诉我如何使用它。'); copiedInstall.value=kind; setTimeout(()=>copiedInstall.value='',1500) }
 async function copyModal(kind){ if(!modal.value) return; await copyText(kind==='code' ? (modal.value.code||'') : modal.value.full); copiedModal.value=kind; setTimeout(()=>copiedModal.value='',1500) }
 const copiedDetailId = ref('')
 async function copyDetail(c){ try{ await navigator.clipboard.writeText(c.detail) }catch{ const ta=document.createElement('textarea'); ta.value=c.detail; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove() } copiedDetailId.value=c.id; setTimeout(()=>{ if(copiedDetailId.value===c.id) copiedDetailId.value='' },1500) }
@@ -119,10 +121,21 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
 
 <template>
   <div class="fx-page">
-    <header class="fx-head"><h1>效果库</h1></header>
+    <header class="fx-head"><h1>效果库</h1><p class="fx-subtitle">264 个名称，涵盖动态图形、摄影、UI 组件、落地页、摄影、艺术风格以及幻灯片图表等领域，每个名称都附有动态示例。复制提示，即可获得相应的动态规范和参考实现。另有 527 个视觉效果，见图鉴。</p></header>
     <div class="fx-libs">
       <button class="fx-lib" :class="{ on: lib === 'motion' }" @click="setLib('motion')"><b>动态效果库 · 264</b></button>
       <button class="fx-lib" :class="{ on: lib === 'atlas' }" @click="setLib('atlas')"><b>视觉效果图鉴 · 527</b></button>
+    </div>
+
+    <div v-if="lib === 'motion'" class="fx-install">
+      <div class="fx-ibox"><h3>安装为一项技能</h3>
+        <p>在终端中运行此命令。之后，对你的 AI 说“打开动作提示库”，就会打开这个图库。选择你想要的动作提示，然后点击“发送到 AI”。</p>
+        <div class="fx-code"><span>npx skills add showheyohtaki/motion-prompt</span><button @click="copyInstall('cmd')">{{ copiedInstall==='cmd' ? '已复制 ✓' : '复制' }}</button></div>
+      </div>
+      <div class="fx-ibox"><h3>使用提示进行安装</h3>
+        <p>将以下文本粘贴到 Claude Code 或 Codex 中。人工智能会安装该技能并告诉你如何使用它。</p>
+        <div class="fx-code"><span>请阅读 https://github.com/showheyohtaki/motion-prompt 并在此环境中安装 motion-prompt 技能。安装完成后，请用三行文字告诉我如何使用它。</span><button @click="copyInstall('txt')">{{ copiedInstall==='txt' ? '已复制 ✓' : '复制' }}</button></div>
+      </div>
     </div>
     <div class="fx-toolbar">
       <label class="fx-search">⌕<input v-model="query" placeholder="搜索效果：中文名 / 英文名 / 编号 / 标签" /></label>
@@ -175,15 +188,7 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
             </div>
             <h2>{{ modal.zh }}</h2><div class="fx-sub">{{ modal.en }}<span v-if="modal.lib==='motion'"> · {{ modal.w }}×{{ modal.h }} px · {{ modal.cycle }} s</span></div>
             <p class="fx-mean">{{ modal.mean }}</p>
-            <template v-if="modal.lib==='motion'">
-              <p class="fx-txt">{{ modal.summary }}</p>
-              <div class="fx-lbl">如何向 AI 提问</div><div class="fx-ask">{{ modal.pzh }}</div>
-              <div class="fx-lbl">动态规格</div><ul class="fx-spec"><li v-for="s in modal.spec" :key="s">{{ s }}</li></ul>
-              <div class="fx-lbl">用途</div><p class="fx-txt">{{ modal.use }}</p>
-            </template>
-            <template v-else>
-              <template v-for="sec in modal.sections" :key="sec.label"><div class="fx-lbl">{{ sec.label }}</div><p class="fx-txt">{{ sec.text }}</p></template>
-            </template>
+            <div class="fx-detail">{{ modal.detail }}</div>
           </div>
           <div>
             <button class="fx-big fx-picked" :class="{on:selected[modal.id]}" @click="toggleSel(modal)">{{ selected[modal.id] ? '☑ Picked' : '☐ Pick' }}</button>
@@ -199,7 +204,7 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
 
 <style scoped>
 .fx-page{width:min(var(--page-width),100%);margin:0 auto;padding:24px 0 110px;color:var(--text-main)}
-.fx-head h1{font-size:34px;margin:0 0 16px}
+.fx-head h1{font-size:34px;margin:0 0 8px}.fx-subtitle{color:var(--text-muted);font-size:14px;line-height:1.8;margin:0 0 16px;max-width:860px}
 .fx-libs{display:flex;gap:12px;margin-bottom:14px}.fx-lib{flex:1;padding:14px;border:1px solid var(--border-soft);border-radius:14px;background:var(--bg-card);cursor:pointer;color:var(--text-main)}
 .fx-lib.on{background:var(--brand-main);color:#fff}
 .fx-toolbar{display:flex;gap:10px;margin-bottom:12px}.fx-search{flex:1;display:flex;gap:8px;align-items:center;background:var(--bg-card);border:1px solid var(--border-soft);border-radius:12px;padding:11px 14px}
@@ -212,7 +217,7 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
 @media(max-width:1100px){.fx-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.fx-grid{grid-template-columns:repeat(2,1fr)}}
 .fx-card{cursor:pointer;container-type:inline-size;min-width:0}
-.fx-media{aspect-ratio:539/208;border-radius:12px;overflow:hidden;position:relative;background:#16264d;border:3px solid transparent;transition:border-color .2s}
+.fx-media{aspect-ratio:539/208;border-radius:12px;overflow:hidden;position:relative;background:#16264d;border:2px solid var(--border-soft);transition:border-color .2s}
 .fx-card.sel .fx-media{border-color:var(--brand-main)}
 .fx-media canvas,.fx-media img{width:100%;height:100%;display:block;object-fit:cover}
 .fx-pick{position:absolute;top:3cqw;right:3cqw;z-index:3;background:rgba(0,0,0,.72);color:#fff;border:0;border-radius:999px;padding:2.2cqw 4.5cqw;font-size:4.6cqw;cursor:pointer;display:flex;gap:2cqw;align-items:center;line-height:1}
@@ -223,11 +228,11 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
 .fx-pager{display:flex;gap:6px;justify-content:center;margin:22px 0}
 .fx-pager button{border:1px solid var(--border-soft);background:var(--bg-card);color:var(--text-main);border-radius:9px;padding:8px 13px;cursor:pointer}
 .fx-pager button.on{background:var(--brand-main);color:#fff}
-.fx-tray{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(var(--page-width),100%);background:#111;color:#fff;padding:14px 18px;z-index:40;border-radius:14px 14px 0 0}
-.fx-trayhead{display:flex;align-items:center;gap:14px}.fx-toggle{background:none;border:0;color:#fff;font-weight:700;cursor:pointer;font-size:14px}
-.fx-sp{flex:1}.fx-copyall{background:var(--brand-main);color:#fff;border:0;border-radius:10px;padding:11px 22px;font-weight:700;cursor:pointer}
+.fx-tray{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(var(--page-width),100%);background:var(--bg-card);color:var(--text-main);border:1px solid var(--border-soft);border-bottom:0;padding:8px 14px;z-index:40;border-radius:12px 12px 0 0}
+.fx-trayhead{display:flex;align-items:center;gap:14px}.fx-toggle{background:none;border:0;color:var(--text-main);font-weight:700;cursor:pointer;font-size:14px}
+.fx-sp{flex:1}.fx-copyall{background:var(--brand-main);color:#fff;border:0;border-radius:9px;padding:8px 18px;font-weight:700;cursor:pointer}
 .fx-selchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.fx-selchip{border:1px solid #444;border-radius:999px;padding:6px 12px;font-size:12px;color:#ddd}
+.fx-selchip{border:1px solid var(--border-soft);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--text-main)}
 .fx-selchip button{background:none;border:0;color:#999;cursor:pointer;margin-left:6px}
 .fx-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:24px;overflow-y:auto}
 .fx-modal{background:#1c1c1e;color:#fff;border-radius:16px;width:100%;max-width:920px;padding:20px;position:relative}
@@ -239,10 +244,17 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
 .fx-modal h2{margin:16px 0 4px;font-size:30px}.fx-mean{font-weight:700}
 .fx-txt{color:#bbb;font-size:13px;line-height:1.75}.fx-lbl{color:#999;font-size:12px;margin:16px 0 7px}
 .fx-ask{background:#2a2a2c;border:1px solid #3a3a3c;border-radius:10px;padding:12px;font-size:13px;line-height:1.7}
-.fx-spec{color:#bbb;font-size:12.5px;line-height:1.8;padding-left:16px}
+.fx-spec{color:#bbb;font-size:12.5px;line-height:1.8;padding-left:16px}.fx-detail{color:#bbb;font-size:13px;line-height:1.8;white-space:pre-wrap}
 .fx-big{width:100%;padding:13px;border-radius:11px;font-weight:700;cursor:pointer;margin-bottom:10px;font-size:14px}
 .fx-picked{border:2px solid var(--brand-main);background:none;color:var(--brand-main)}.fx-picked.on{background:var(--brand-main);color:#fff}
 .fx-copyp{border:0;background:var(--brand-main);color:#fff}
 .fx-pbox{background:#2a2a2c;border:1px solid #3a3a3c;border-radius:11px;padding:13px;font-size:12px;line-height:1.7;white-space:pre-wrap;height:340px;overflow-y:auto;color:#ddd}
 .fx-foot{color:var(--text-muted);font-size:12px;margin-top:20px}
+.fx-install{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}@media(max-width:760px){.fx-install{grid-template-columns:1fr}}
+.fx-ibox{border:1px solid var(--border-soft);background:var(--bg-card);border-radius:14px;padding:14px 16px}
+.fx-ibox h3{margin:0 0 6px;font-size:14px;color:var(--brand-main)}
+.fx-ibox p{color:var(--text-muted);font-size:12.5px;line-height:1.7;margin:0 0 10px}
+.fx-code{display:flex;align-items:center;gap:10px;border:1px solid var(--border-soft);border-radius:10px;padding:9px 12px;font-family:ui-monospace,monospace;font-size:12px}
+.fx-code span{flex:1;word-break:break-all}
+.fx-code button{border:1px solid var(--brand-main);background:none;color:var(--brand-main);border-radius:8px;padding:5px 13px;cursor:pointer;flex:none}
 </style>
