@@ -14,6 +14,8 @@ const globalLang = ref('zh')
 const paused = ref(false)
 const cardLang = reactive({})
 const copiedId = ref('')
+const openId = ref('')
+function toggleDetail(c,e){ if(e.target.closest('button')) return; openId.value = openId.value===c.id?'':c.id }
 
 const searching = computed(() => query.value.trim().length > 0)
 
@@ -155,7 +157,7 @@ watch(query, () => { page.value = 1 })
     <p class="fx-crumb">{{ crumb }}<span v-if="pageCount > 1">，第 {{ page }} / {{ pageCount }} 页（每页 24）</span></p>
 
     <div class="fx-grid">
-      <article v-for="c in pageItems" :key="c.id" class="fx-card">
+      <article v-for="c in pageItems" :key="c.id" class="fx-card" :class="{ open: openId === c.id }" @click="toggleDetail(c,$event)">
         <div class="fx-media">
           <span v-if="c.no" class="fx-badge">{{ c.no }}</span>
           <canvas v-if="c.lib === 'motion'" class="fx-canvas" :width="c.w" :height="c.h"
@@ -175,6 +177,8 @@ watch(query, () => { page.value = 1 })
             </div>
           </div>
           <div class="fx-prompt">{{ promptOf(c) }}</div>
+          <button v-if="c.detail" class="fx-detail-btn" @click="openId = openId === c.id ? '' : c.id">{{ openId === c.id ? '收起详情 ▲' : '详情说明（点卡片也可展开）▼' }}</button>
+          <div v-if="c.detail && openId === c.id" class="fx-detail">{{ c.detail }}</div>
           <div class="fx-tags"><span v-for="t in c.tags" :key="t">{{ t }}</span></div>
           <button class="fx-copy" @click="copyPrompt(c)">{{ copiedId === c.id ? '已复制 ✓' : '一键复制' + (langOf(c) === 'zh' ? '中文' : '英文') + '提示词' }}</button>
         </div>
@@ -218,22 +222,24 @@ watch(query, () => { page.value = 1 })
 .fx-chip.on b { color: #ffd9a8; }
 .fx-crumb { margin: 20px 0 0; color: var(--text-sub); font-size: 14px; }
 .fx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 16px; }
-.fx-card { display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid var(--border-soft); border-radius: var(--radius-card); background: var(--bg-card); transition: transform var(--transition-smooth), border-color var(--transition-smooth), box-shadow var(--transition-smooth); }
+.fx-card { cursor: pointer; display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid var(--border-soft); border-radius: var(--radius-card); background: var(--bg-card); transition: transform var(--transition-smooth), border-color var(--transition-smooth), box-shadow var(--transition-smooth); }
 .fx-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-card); transform: translateY(-4px); }
 .fx-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-bottom: 1px solid var(--border-soft); background: var(--bg-soft); }
 .fx-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .fx-canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
 .fx-badge { position: absolute; top: 12px; left: 12px; z-index: 2; padding: 4px 10px; border-radius: 999px; background: rgba(30, 22, 14, .72); color: #fff; font-size: 12px; }
-.fx-body { display: flex; min-height: 268px; flex: 1; flex-direction: column; padding: 26px 24px 28px; }
+.fx-body { display: flex; flex: 1; flex-direction: column; padding: 18px 20px 20px; }
 .fx-eyebrow { margin-bottom: 9px; color: var(--brand-main); font-size: 11px; font-weight: 700; letter-spacing: .08em; }
-.fx-body h2 { min-height: 3em; margin: 0; color: var(--text-main); font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1.5; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.fx-body h2 { margin: 0; color: var(--text-main); font-family: var(--font-display); font-size: 21px; font-weight: 600; line-height: 1.5; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .fx-en { margin-top: 2px; color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
-.fx-mean { margin: 10px 0 0; color: var(--text-sub); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.fx-mean { margin: 8px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--text-sub); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
 .fx-prow { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
 .fx-prow span { font-size: 11px; letter-spacing: .12em; color: var(--text-muted); font-weight: 700; }
-.fx-prompt { flex: 1; margin-top: 10px; padding: 12px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--bg-soft); color: var(--text-main); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
+.fx-prompt { height: 86px; overflow-y: auto; margin-top: 10px; padding: 12px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--bg-soft); color: var(--text-main); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
 .fx-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
 .fx-tags span { padding: 6px 9px; border: 1px solid var(--border-soft); border-radius: 7px; background: var(--bg-soft); color: var(--text-sub); font-size: 11px; font-weight: 600; line-height: 1; }
+.fx-detail-btn { margin-top: 12px; padding: 9px; border: 1px solid var(--border-soft); border-radius: 10px; background: transparent; color: var(--brand-main); cursor: pointer; font-size: 13px; font-weight: 700; }
+.fx-detail { max-height: 320px; overflow-y: auto; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--bg-soft); color: var(--text-sub); font-size: 13px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .fx-copy { margin-top: 18px; padding: 12px; border: 0; border-radius: 12px; background: var(--brand-main); color: #fff; cursor: pointer; font-size: 14px; font-weight: 700; }
 .fx-copy:hover { filter: brightness(1.08); }
 .fx-empty { margin-top: 24px; color: var(--text-muted); }
@@ -247,7 +253,7 @@ watch(query, () => { page.value = 1 })
   .fx-head h1 { font-size: 28px; }
   .fx-libs { grid-template-columns: 1fr; }
   .fx-grid { grid-template-columns: 1fr; }
-  .fx-body { min-height: 250px; padding: 22px 20px 24px; }
+  .fx-body { padding: 16px 18px 18px; }
   .fx-body h2 { min-height: 0; font-size: 21px; }
 }
 </style>
