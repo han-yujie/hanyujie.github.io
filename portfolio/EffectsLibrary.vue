@@ -211,9 +211,9 @@ watch(modal, async () => { await nextTick(); observeCanvases() })
 .fx-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 18px}
 @media(max-width:1100px){.fx-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.fx-grid{grid-template-columns:repeat(2,1fr)}}
-.fx-card{cursor:pointer;container-type:inline-size;min-width:0;border:2px solid transparent;border-radius:14px;padding:4px;transition:border-color .2s}
-.fx-card.sel{border-color:var(--brand-main)}
-.fx-media{aspect-ratio:539/208;border-radius:12px;overflow:hidden;position:relative;background:#16264d}
+.fx-card{cursor:pointer;container-type:inline-size;min-width:0}
+.fx-media{aspect-ratio:539/208;border-radius:12px;overflow:hidden;position:relative;background:#16264d;border:3px solid transparent;transition:border-color .2s}
+.fx-card.sel .fx-media{border-color:var(--brand-main)}
 .fx-media canvas,.fx-media img{width:100%;height:100%;display:block;object-fit:cover}
 .fx-pick{position:absolute;top:3cqw;right:3cqw;z-index:3;background:rgba(0,0,0,.72);color:#fff;border:0;border-radius:999px;padding:2.2cqw 4.5cqw;font-size:4.6cqw;cursor:pointer;display:flex;gap:2cqw;align-items:center;line-height:1}
 .fx-box{width:5cqw;height:5cqw;border:.6cqw solid #fff;border-radius:1.4cqw;display:inline-flex;align-items:center;justify-content:center;font-size:4cqw;flex:none}
