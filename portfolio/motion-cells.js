@@ -1,4 +1,4 @@
-// Motion Prompt animation cells · MIT License (c) 2026 Shohei Ohtaki · https://showheyohtaki.github.io/motion-prompt/
+// Motion sample code: MIT License (c) 2026 Shohei Ohtaki
 export const MOTION_PACKS = {}
 MOTION_PACKS["motion"] = (() => {
 // @kit
@@ -81,6 +81,8 @@ const SEG3 = CYC / 2;
 function abCell(trans) { return (k, w, h, u) => { const sgi = Math.min(1, Math.floor(u / SEG3)), uu = u - sgi * SEG3; trans(k, w, h, uu, sgi, 1 - sgi); }; }
 const TA = 0.5, TB = 1.5;
 
+// @element 01
+// 01 ポップイン（アプリのアイコンがポンと弾んで現れ、通知バッジが遅れてポン）
 CELLS[0] = (k, w, h, u) => {
   stage(k);
   const T = CYC / 2, n = Math.floor(u / T), lu = u - n * T, X = w / 2, Y = h / 2 + 4, S = 116;
@@ -104,6 +106,8 @@ CELLS[0] = (k, w, h, u) => {
   }
 };
 
+// @element 02
+// 02 スタガー（グラフの棒が、少しずつ時間をずらして順に立ち上がる）
 CELLS[1] = (k, w, h, u) => {
   stage(k);
   const N = 7, BW = 44, G = 20, x0 = (w - (N * BW + (N - 1) * G)) / 2, base = h - 30;
@@ -121,6 +125,8 @@ CELLS[1] = (k, w, h, u) => {
   }
 };
 
+// @element 03
+// 03 バースト（「いいね」のハートが点くと同時に、まわりに線と粒が弾ける）
 CELLS[2] = (k, w, h, u) => {
   stage(k);
   const T = CYC / 2, lu = mod(u, T), X = w / 2, Y = h / 2 + 2, t0 = 0.5, tt = lu - t0;
@@ -146,6 +152,13 @@ CELLS[2] = (k, w, h, u) => {
   k.restore();
 };
 
+// @element 04
+// 04 ラインドロー（グラフの線が、描かれるように伸びる。消えるときは後ろから追いかける）
+function smoothPath(pts, n = 16) { const out = []; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)]; for (let j = 0; j < n; j++) { const t = j / n, t2 = t * t, t3 = t2 * t; out.push([0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3), 0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]); } } out.push(pts[pts.length - 1]); return out; }
+function pathLen(pts) { const c = [0]; for (let i = 1; i < pts.length; i++) c.push(c[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return c; }
+function ptAt(pts, cum, f) { const L = cum[cum.length - 1] * clamp(f); let i = 1; while (i < cum.length - 1 && cum[i] < L) i++; const t = (L - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]); return [lerp(pts[i - 1][0], pts[i][0], t), lerp(pts[i - 1][1], pts[i][1], t), Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0])]; }
+function trim(k, pts, cum, f0, f1) { if (f1 - f0 <= 0.0005) return; const L = cum[cum.length - 1], a = L * f0, b = L * f1; k.beginPath(); const s = ptAt(pts, cum, f0); k.moveTo(s[0], s[1]); for (let i = 1; i < pts.length - 1; i++) if (cum[i] > a && cum[i] < b) k.lineTo(pts[i][0], pts[i][1]); const e = ptAt(pts, cum, f1); k.lineTo(e[0], e[1]); k.stroke(); }
+const LD = (() => { const a = smoothPath([[84, 158], [150, 126], [212, 146], [284, 86], [346, 108], [410, 60], [468, 34]]); const ax = [[70, 26], [70, 178], [486, 178]]; return { a, ac: pathLen(a), ax, axc: pathLen(ax) }; })();
 CELLS[3] = (k, w, h, u) => {
   stage(k);
   k.lineCap = 'round'; k.lineJoin = 'round';
@@ -165,6 +178,8 @@ CELLS[3] = (k, w, h, u) => {
   if (cf > cb) { k.strokeStyle = C.coral; k.lineWidth = 7; k.beginPath(); k.arc(284, 86, 26, -Math.PI / 2 + cb * Math.PI * 2, -Math.PI / 2 + cf * Math.PI * 2); k.stroke(); }
 };
 
+// @element 05
+// 05 マスクリビール（見えない枠＝線の向こうから、見出しがせり上がる）
 CELLS[4] = (k, w, h, u) => {
   stage(k);
   const T = CYC / 2, lu = mod(u, T), X = w / 2, LY = 124;
@@ -182,6 +197,8 @@ CELLS[4] = (k, w, h, u) => {
   if (lg > 0.005) { k.fillStyle = C.coral; rr(k, X - 190 * lg, LY - 3, 380 * lg, 6, 3); k.fill(); }
 };
 
+// @element 06
+// 06 タイプライター（入力欄に1文字ずつ打たれ、打ち終わると送信ボタンが点く）
 CELLS[5] = (k, w, h, u) => {
   stage(k);
   const S = 'ねこの動画つくって', N = [...S].length, t0 = 0.3, dt = 0.24, done = t0 + N * dt;
@@ -210,6 +227,8 @@ CELLS[5] = (k, w, h, u) => {
   k.strokeStyle = '#fff'; k.lineWidth = 6; k.lineCap = 'round'; k.lineJoin = 'round'; k.beginPath(); k.moveTo(bx, by + 12); k.lineTo(bx, by - 12); k.moveTo(bx - 11, by - 2); k.lineTo(bx, by - 13); k.lineTo(bx + 11, by - 2); k.stroke();
 };
 
+// @element 07
+// 07 カウントアップ（数字が勢いよく増えて、最後にピタッと決まる）
 CELLS[6] = (k, w, h, u) => {
   stage(k);
   const TARGET = 2480, a = P(u, 0.1, 0.4) * (1 - P(u, 4.0, 4.4));
@@ -237,6 +256,8 @@ CELLS[6] = (k, w, h, u) => {
   k.fillStyle = g; rr(k, bx, by, Math.max(12, bw * (v / TARGET)), 12, 6); k.fill(); k.globalAlpha = 1;
 };
 
+// @element 08
+// 08 キネティックタイポグラフィ（言葉の意味に合わせて文字が動く：のびる／はねる／まわる／ドン！）
 CELLS[7] = (k, w, h, u) => {
   stage(k);
   const T = CYC / 4, n = Math.min(3, Math.floor(u / T)), lu = u - n * T, X = w / 2, Y = h / 2 + 6;
@@ -269,6 +290,12 @@ CELLS[7] = (k, w, h, u) => {
   k.restore();
 };
 
+// @element 09
+// 09 イージング（同じ距離・同じ時間。上は一定の速さ、下は緩急あり）
+const EZ = bez(.86, 0, .14, 1);
+const EZT = [0.2, 1.75, 2.55, 4.1];
+const ezPos = u => { if (u < EZT[0]) return 0; if (u < EZT[1]) return P(u, EZT[0], EZT[1]); if (u < EZT[2]) return 1; if (u < EZT[3]) return 1 - P(u, EZT[2], EZT[3]); return 0; };
+const ezE = u => { if (u < EZT[0]) return 0; if (u < EZT[1]) return EZ(P(u, EZT[0], EZT[1])); if (u < EZT[2]) return 1; if (u < EZT[3]) return 1 - EZ(P(u, EZT[2], EZT[3])); return 0; };
 CELLS[8] = (k, w, h, u) => {
   stage(k);
   const x0 = 162, x1 = 478, D = x1 - x0, y1 = 58, y2 = 150, S = 62;
@@ -298,6 +325,8 @@ CELLS[8] = (k, w, h, u) => {
   k.save(); k.translate(X, y2); k.scale(sx, sy); k.fillStyle = C.coral; rr(k, -S / 2, -S / 2, S, S, 16); k.fill(); k.fillStyle = 'rgba(255,255,255,.9)'; k.beginPath(); k.arc(S / 2 - 18, -S / 2 + 18, 6, 0, 7); k.fill(); k.restore();
 };
 
+// @element 10
+// 10 オーバーシュート（メーターの針が、目標を行き過ぎてから戻って止まる）
 CELLS[9] = (k, w, h, u) => {
   stage(k);
   const X = w / 2, Y = h - 26, R = 128, TG = 0.7;
@@ -319,6 +348,8 @@ CELLS[9] = (k, w, h, u) => {
   k.fillStyle = '#fff'; k.beginPath(); k.arc(X, Y, 17, 0, 7); k.fill(); k.fillStyle = C.coral; k.beginPath(); k.arc(X, Y, 8, 0, 7); k.fill();
 };
 
+// @element 11
+// 11 スクワッシュ＆ストレッチ（弾むキャラクターが、着地でつぶれ、飛ぶときに伸びる）
 CELLS[10] = (k, w, h, u) => {
   stage(k);
   const T = CYC / 4, q = mod(u, T) / T, c = 0.1, floor = h - 28, R = 37, Hgt = 92;
@@ -338,6 +369,18 @@ CELLS[10] = (k, w, h, u) => {
   k.restore();
 };
 
+// @element 12
+// 12 モーフィング（● → ■ → ★ → ♥ と、形と色がなめらかに変わる）
+const MN = 240;
+const SHAPES = (() => {
+  const R = 64, mk = fn => { const a = []; for (let i = 0; i < MN; i++) a.push(fn(i / MN)); return a; };
+  const circle = mk(t => { const a = t * Math.PI * 2 - Math.PI / 2; return [Math.cos(a) * R, Math.sin(a) * R]; });
+  const sq = mk(t => { const a = t * Math.PI * 2 - Math.PI / 2; let r = R * 0.88 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); r = Math.min(r, R * 1.13); return [Math.cos(a) * r, Math.sin(a) * r]; });
+  const st = mk(t => { const seg = 1 / 10, j = Math.floor(t / seg), f = (t - j * seg) / seg, ro = R * 1.2, ri = R * 0.56; const a0 = j * Math.PI / 5 - Math.PI / 2, a1 = (j + 1) * Math.PI / 5 - Math.PI / 2, r0 = j % 2 ? ri : ro, r1 = j % 2 ? ro : ri; return [lerp(Math.cos(a0) * r0, Math.cos(a1) * r1, f), lerp(Math.sin(a0) * r0, Math.sin(a1) * r1, f)]; });
+  const hp = mk(t => { const a = t * Math.PI * 2, s = R / 15.5; return [16 * Math.pow(Math.sin(a), 3) * s, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * s - 4]; });
+  return [circle, sq, st, hp];
+})();
+const MCOL = [C.blue, C.coral, C.yel, C.mint];
 CELLS[11] = (k, w, h, u) => {
   stage(k);
   const T = CYC / 4, i = Math.min(3, Math.floor(u / T)), lu = u - i * T;
@@ -352,6 +395,10 @@ CELLS[11] = (k, w, h, u) => {
   k.closePath(); k.lineJoin = 'round'; k.strokeStyle = k.fillStyle; k.lineWidth = 8; k.stroke(); k.fill(); k.restore();
 };
 
+// @element 13
+// 13 リキッドモーション（しずくが伸びて、ちぎれて、ぬるっと1つにまとまる）
+const LQ = bez(.7, 0, .2, 1);
+const lqPos = uu => { const u = mod(uu, CYC); let p; if (u < 0.35) p = 0; else if (u < 1.45) p = LQ(P(u, 0.35, 1.45)); else if (u < 2.7) p = 1; else if (u < 3.8) p = 1 - LQ(P(u, 2.7, 3.8)); else p = 0; const mvp = (u >= 0.35 && u < 1.45) ? P(u, 0.35, 1.45) : (u >= 2.7 && u < 3.8) ? P(u, 2.7, 3.8) : 0; return [lerp(120, 420, p), 104 - 34 * Math.sin(Math.PI * mvp)]; };
 CELLS[12] = (k, w, h, u) => {
   stage(k);
   const blobs = [];
@@ -363,6 +410,8 @@ CELLS[12] = (k, w, h, u) => {
   const [hx, hy] = lqPos(u); k.fillStyle = 'rgba(255,255,255,.75)'; k.beginPath(); k.ellipse(hx - 14, hy - 17, 10, 6, -0.6, 0, 7); k.fill();
 };
 
+// @element 14
+// 14 モーショントレイル（動いた跡に、残像が尾を引く）
 CELLS[13] = (k, w, h, u) => {
   stage(k);
   const X = w / 2, Y = h / 2 + 2, A = 196, B = 62, th = u / CYC * Math.PI * 2;
@@ -378,6 +427,9 @@ CELLS[13] = (k, w, h, u) => {
   k.fillStyle = '#fff'; k.beginPath(); k.arc(x, y, 11, 0, 7); k.fill();
 };
 
+// @element 15
+// 15 パーティクル（粒が次々と噴き出して、飛び散って落ちる）
+const PARTS = (() => { const R = rand(15), a = []; for (let i = 0; i < 84; i++) { const n = R() < 0.5 ? 2 : 3; a.push({ T: CYC / n, ph: R() * CYC, vx: (R() - 0.5) * 2 * 190, vy: -(250 + R() * 150), sz: 5 + R() * 6, col: PAL[i % 4], kind: i % 3, spin: (R() - 0.5) * 9 }); } return a; })();
 CELLS[14] = (k, w, h, u) => {
   stage(k);
   const X = w / 2, Y = h - 20, G = 470;
@@ -395,6 +447,14 @@ CELLS[14] = (k, w, h, u) => {
   k.fillStyle = '#fff'; rr(k, X - 30, h - 22, 60, 30, 10); k.fill();
 };
 
+// @element 16
+// 16 パララックス（手前ほど大きく、奥ほど小さく動いて、奥行きが出る）
+const PLX = (() => {
+  const R = rand(16), ridge = (base, amp, step, seed) => { const r = rand(seed), pts = []; for (let x = -220; x <= CW + 220; x += step) pts.push([x, base - amp * (0.35 + 0.65 * r())], [x + step / 2, base + amp * 0.1 * r()]); return pts; };
+  const stars = []; for (let i = 0; i < 16; i++) stars.push([R() * (CW + 80) - 40, 12 + R() * 80, 1.5 + R() * 2]);
+  const trees = []; for (let i = 0; i < 9; i++) trees.push([-160 + i * 108 + R() * 30, 34 + R() * 24, i % 3]);
+  return { far: ridge(150, 78, 120, 3), mid: ridge(172, 74, 92, 8), stars, trees };
+})();
 CELLS[15] = (k, w, h, u) => {
   const pan = 108 * Math.sin(u / CYC * Math.PI * 2);
   const g = k.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0F1A3D'); g.addColorStop(1, '#27408F'); k.fillStyle = g; k.fillRect(0, 0, w, h);
@@ -411,6 +471,8 @@ CELLS[15] = (k, w, h, u) => {
   k.fillStyle = '#0A1230';[[-40, 60], [300, 44], [620, 66]].forEach(([x, r]) => { k.beginPath(); k.arc(x - pan * 2.1, h + 18, r, 0, 7); k.fill(); });
 };
 
+// @element 17
+// 17 マスクトランジション（丸や星の形の「窓」が広がり、その中に次の画面が見える）
 CELLS[16] = abCell((k, w, h, u, a, b) => {
   const p = eIO(P(u, TA - 0.05, TB + 0.1));
   SCR[a](k, w, h);
@@ -421,6 +483,8 @@ CELLS[16] = abCell((k, w, h, u, a, b) => {
   }
 });
 
+// @element 18
+// 18 シェイプトランジション（色のついた帯が画面を覆い隠し、抜けると次の画面になっている）
 CELLS[17] = abCell((k, w, h, u, a, b) => {
   const p1 = P(u, TA - 0.12, TA + 0.5), p2 = P(u, TA + 0.62, TA + 1.25), N = 4, sk = 80;
   SCR[p1 >= 1 ? b : a](k, w, h);
@@ -435,6 +499,16 @@ CELLS[17] = abCell((k, w, h, u, a, b) => {
   }
 });
 
+// @element 19
+// 19 リキッドトランジション（ペンキのような液体が上から垂れて流れ込み、次の画面になる）
+const DRIPS = [0, 1].map(s => { const R = rand(190 + s * 7), a = []; for (let i = 0; i < 7; i++) a.push({ x: 36 + i * 78 + (R() - 0.5) * 30, len: 30 + R() * 80, wd: 15 + R() * 12, ph: R() * 6 }); return a; });
+function liquidShape(g, w, h, p, set, u) {
+  const base = lerp(-110, h + 130, p), amp = Math.sin(Math.PI * clamp(p * 1.1));
+  g.beginPath(); g.moveTo(-20, -40);
+  for (let x = -20; x <= w + 20; x += 10) g.lineTo(x, base + amp * (13 * Math.sin(x * 0.021 + u * 3 + set) + 8 * Math.sin(x * 0.05 + u * 4.3)));
+  g.lineTo(w + 20, -40); g.closePath(); g.fill();
+  for (const d of DRIPS[set]) { const L = d.len * (0.25 + amp * 0.9), y0 = base - 20; g.beginPath(); g.roundRect(d.x - d.wd, y0, d.wd * 2, L + 20, d.wd); g.fill(); g.beginPath(); g.arc(d.x, y0 + L + 18, d.wd * 1.25, 0, 7); g.fill(); }
+}
 CELLS[18] = abCell((k, w, h, u, a, b) => {
   const p1 = eIOs(P(u, TA - 0.15, TB)), p2 = eIOs(P(u, TA + 0.2, TB + 0.3));
   SCR[a](k, w, h);
@@ -443,6 +517,13 @@ CELLS[18] = abCell((k, w, h, u, a, b) => {
   else if (p2 > 0) k.drawImage(goo(g => liquidShape(g, w, h, p2, 1, u + 1), 7, g => SCR[b](g, w, h)), 0, 0);
 });
 
+// @element 20
+// 20 ズームスルー（文字の「O」の穴へ突っ込んで、その先の画面へ抜ける）
+function ring(k, x, y, col) { k.strokeStyle = col; k.lineWidth = 21; k.beginPath(); k.arc(x, y, 35, 0, 7); k.stroke(); }
+const ZP = [{ x: 228, y: 106, r: 24.5 }, { x: 300, y: 106, r: 24.5 }];
+function scrX(k, w, h) { k.fillStyle = C.yel; k.fillRect(0, 0, w, h); const f = `800 118px ${DISP}`; txt(k, 'Z', 128, 110, f, C.navy, 'center', 'middle'); ring(k, 228, 106, C.navy); ring(k, 324, 106, C.navy); txt(k, 'M', 432, 110, f, C.navy, 'center', 'middle'); }
+function scrY(k, w, h) { k.fillStyle = C.blue; k.fillRect(0, 0, w, h); const f = `800 118px ${DISP}`; txt(k, 'G', 208, 110, f, '#fff', 'center', 'middle'); ring(k, 300, 106, '#fff'); txt(k, '!', 372, 110, f, C.yel, 'center', 'middle'); }
+const SCZ = [scrX, scrY], ZBG = [C.yel, C.blue];
 CELLS[19] = abCell((k, w, h, u, a, b) => {
   const po = ZP[a], Smax = Math.hypot(Math.max(po.x, w - po.x), Math.max(po.y, h - po.y)) / po.r * 1.08;
   const p = eIn(P(u, TA - 0.25, TB - 0.3)) * 0.8 + eOut(P(u, TB - 0.3, TB + 0.15)) * 0.2;
@@ -453,6 +534,16 @@ CELLS[19] = abCell((k, w, h, u, a, b) => {
   k.restore();
 });
 
+// @element 21
+// 21 フリップ（カードが軸で回って裏返り、裏の面が出る）
+const FW = 300, FH = 156, FC = mkCanvas(FW, FH), FK = FC.getContext('2d');
+function flipFace(i) {
+  FK.setTransform(1, 0, 0, 1, 0, 0); FK.clearRect(0, 0, FW, FH);
+  FK.fillStyle = i ? C.yel : C.blue; rr(FK, 0, 0, FW, FH, 22); FK.fill();
+  FK.strokeStyle = i ? 'rgba(15,26,61,.18)' : 'rgba(255,255,255,.3)'; FK.lineWidth = 4; rr(FK, 12, 12, FW - 24, FH - 24, 13); FK.stroke();
+  txt(FK, i ? 'A' : 'Q', 92, FH / 2 + 4, `800 112px ${DISP}`, i ? C.navy : '#fff', 'center', 'middle');
+  FK.fillStyle = i ? C.navy : '#fff'; FK.globalAlpha = i ? 0.85 : 0.9; rr(FK, 164, 50, 100, 14, 7); FK.fill(); FK.globalAlpha = i ? 0.4 : 0.5; rr(FK, 164, 76, 76, 12, 6); FK.fill(); rr(FK, 164, 98, 90, 12, 6); FK.fill(); FK.globalAlpha = 1;
+}
 CELLS[20] = abCell((k, w, h, u, a, b) => {
   stage(k);
   const pr = P(u, TA - 0.05, TB), th = Math.PI * backOut(pr, 1.5), c = Math.cos(th), s = Math.sin(th), front = c >= 0;
@@ -464,6 +555,8 @@ CELLS[20] = abCell((k, w, h, u, a, b) => {
   if (Math.abs(s) > 0.02) { k.fillStyle = `rgba(8,14,40,${0.34 * Math.abs(s)})`; k.beginPath(); const hl = FH * sc * (1 - per), hr = FH * sc * (1 + per), yy = Y - 6 * lift; k.moveTo(X - ww / 2, yy - hl / 2); k.lineTo(X + ww / 2, yy - hr / 2); k.lineTo(X + ww / 2, yy + hr / 2); k.lineTo(X - ww / 2, yy + hl / 2); k.closePath(); k.fill(); }
 });
 
+// @element 22
+// 22 ライトスイープ（ロゴの表面を、光の帯が斜めに横切る）
 CELLS[21] = (k, w, h, u) => {
   stage(k);
   const T = CYC / 2, lu = mod(u, T), p = eIOs(P(lu, 0.45, 1.5));
@@ -483,6 +576,11 @@ CELLS[21] = (k, w, h, u) => {
   const tt = lu - 1.38; if (tt > 0 && tt < 0.6) { const q = tt / 0.6, sc = Math.sin(Math.PI * q) * (1 + 0.2 * (1 - q)); k.save(); k.translate(X + BW - 8, Y + 6); k.rotate(q * 0.9); k.fillStyle = '#fff'; star(k, 0, 0, 30 * sc, 0, 0.22, 4); k.fill(); k.restore(); }
 };
 
+// @element 23
+// 23 グリッチ（文字が横にずれ、色がずれ、帯が走る。明るさの点滅はさせない）
+const TMP = mkCanvas(CW, CH), TK = TMP.getContext('2d');
+const GL = (() => { const R = rand(231), st = []; for (let s = 0; s < 12; s++) { const sl = [], n = 2 + Math.floor(R() * 3); for (let i = 0; i < n; i++) sl.push({ y: Math.floor(40 + R() * 110), h: 10 + Math.floor(R() * 26), dx: Math.round((R() < .5 ? -1 : 1) * (18 + R() * 46)) }); const bars = []; for (let i = 0; i < 3; i++) bars.push({ x: 30 + R() * 420, y: 30 + R() * 150, w: 30 + R() * 90, h: 5 + R() * 7, c: i }); st.push({ sl, bars, rgb: 7 + Math.round(R() * 9) }); } return st; })();
+const GLC = mkCanvas(CW, CH), GK = GLC.getContext('2d'), GLT = mkCanvas(CW, CH), GT = GLT.getContext('2d');
 CELLS[22] = (k, w, h, u) => {
   const content = kk => { txt(kk, 'GLITCH', w / 2, h / 2 + 4, `800 104px ${DISP}`, '#fff', 'center', 'middle', '2px'); };
   const step = 0.14; let si = -1;
@@ -500,6 +598,8 @@ CELLS[22] = (k, w, h, u) => {
   for (const b of S.bars) { k.fillStyle = [C.coral, '#22D3EE', C.yel][b.c]; k.fillRect(b.x, b.y, b.w, b.h); }
 };
 
+// @element 24
+// 24 インパクトシェイク（重い見出しの板がドンと落ち、その衝撃で画面ごと揺れる）
 CELLS[23] = (k, w, h, u) => {
   const T = CYC / 2, n = Math.floor(u / T), lu = u - n * T;
   const floor = h - 30, SW = 250, SH = 100, tI = 0.62, tau = lu - tI;
@@ -804,18 +904,28 @@ function splitCell(lead) {   // lead>0: 音が先（J） / lead<0: 音が後（L
   };
 }
 
+// @element 01
+// 01 パン: 回転なので全ての層が同じだけ横に流れる
 CELLS[0] = shot(camCell((k, w, h, p) => world(k, w, h, cam({ yaw: lerp(-0.32, 0.32, p) }), { person: { x: 0, z: 8 } }),
   p => `${Math.round(lerp(-0.32, 0.32, p) * 57.3)}°`.replace(/^(\d)/, '+$1')));
 
+// @element 02
+// 02 ティルト
 CELLS[1] = shot(camCell((k, w, h, p) => world(k, w, h, cam({ pitch: lerp(-0.06, 0.36, p), y: 1.4 }), { person: { z: 7 }, tower: [0, 26], buildings: false, sun: [7, 13, 40], sunScale: 0.4 }),
   p => `${Math.round(lerp(-0.06, 0.36, p) * 57.3)}°`.replace(/^(\d)/, '+$1')));
 
+// @element 03
+// 03 ドリーイン: カメラ位置が前へ（手前は大きく、奥はほぼそのまま）
 CELLS[2] = shot(camCell((k, w, h, p) => world(k, w, h, cam({ z: lerp(0, 5.8, p) }), { person: { z: 8 }, fg: [[-1.5, 3.6], [1.6, 4.8, 'rock']] }),
   p => mm(F0)));
 
+// @element 04
+// 04 ズームイン: 位置は固定・焦点距離だけ伸びる（全体が同じ比率で拡大）
 CELLS[3] = shot(camCell((k, w, h, p) => world(k, w, h, cam({ f: F0 * Math.pow(8 / 2.2, p) }), { person: { z: 8 }, fg: [[-1.5, 3.6], [1.6, 4.8, 'rock']] }),
   p => mm(F0 * Math.pow(8 / 2.2, p))));
 
+// @element 05
+// 05 トラッキング: 人物と並んで横移動（手前ほど速く流れる）
 CELLS[4] = shot((k, w, h, u) => {
   const x = (u - CYC / 2) * 1.7;
   const fgp = []; for (let i = -12; i <= 12; i++) fgp.push([i * 1.6, 4]);
@@ -823,6 +933,8 @@ CELLS[4] = shot((k, w, h, u) => {
   return '→ 1.7m/s';
 });
 
+// @element 06
+// 06 オービット: 被写体を中心に円を描いて回り込む
 CELLS[5] = shot(camCell((k, w, h, p) => {
   const a = lerp(-0.95, 0.95, p), R = 6, P0 = [0, 0, 9];
   const c = cam({ x: P0[0] + Math.sin(a) * R, z: P0[2] - Math.cos(a) * R, yaw: -a, y: 1.7, pitch: -0.07 });
@@ -832,11 +944,15 @@ CELLS[5] = shot(camCell((k, w, h, p) => {
   });
 }, p => `${Math.round(lerp(-0.95, 0.95, p) * 57.3)}°`.replace(/^(\d)/, '+$1'), 0.5, 3.6));
 
+// @element 07
+// 07 クレーンアップ: カメラが上昇し、見下ろしになる
 CELLS[6] = shot(camCell((k, w, h, p) => {
   const y = lerp(1.4, 9, p), z = lerp(0, 1.5, p);
   world(k, w, h, cam({ y, z, pitch: -0.86 * Math.atan2(y - 1.0, 8 - z) }), { person: { z: 8 } });
 }, p => `↑ ${lerp(1.4, 9, p).toFixed(1)}m`));
 
+// @element 08
+// 08 ドリーズーム: 人物の大きさは一定、背景だけ伸び縮み
 CELLS[7] = shot(camCell((k, w, h, p) => {
   const d = lerp(3.2, 8, p), f = F0 * d / 8 * 1.0;
   const c = cam({ z: 8 - d, f, y: 1.3 });
@@ -846,6 +962,8 @@ CELLS[7] = shot(camCell((k, w, h, p) => {
   });
 }, p => mm(F0 * lerp(3.2, 8, p) / 8)));
 
+// @element 09
+// 09 ラックフォーカス
 CELLS[8] = shot(camCell((k, w, h, p) => {
   world(k, w, h, cam({ y: 1.1 }), {
     person: { x: 0.9, z: 9 }, blurFg: 7 * p, blurBg: 6 * (1 - p),
@@ -860,6 +978,8 @@ CELLS[8] = shot(camCell((k, w, h, p) => {
   });
 }, p => `◎ ${lerp(2, 9, p).toFixed(0)}m`, 1.0, 2.6));
 
+// @element 10
+// 10 手持ち
 CELLS[9] = shot((k, w, h, u) => {
   const T = u * 2 * Math.PI / CYC;   // 周期をサイクルに合わせて継ぎ目なし
   const n = (a, b, c2) => Math.sin(T * a + b) * c2;
@@ -868,6 +988,8 @@ CELLS[9] = shot((k, w, h, u) => {
   return 'HANDHELD';
 });
 
+// @element 11
+// 11 FPV
 CELLS[10] = shot((k, w, h, u) => {
   const sp = 14, z = u * sp, T = u * 2 * Math.PI / CYC;
   const c = cam({ z, y: 1.4 + 0.5 * Math.sin(T * 2), roll: 0.22 * Math.sin(T * 2 + 0.6), yaw: 0.05 * Math.sin(T * 2), x: 0.6 * Math.sin(T * 2 - 0.4), pitch: -0.05 });
@@ -884,14 +1006,24 @@ CELLS[10] = shot((k, w, h, u) => {
   return `${Math.round(sp * 3.6)}km/h`;
 });
 
+// @element 12
+// 12 ダッチアングル
 CELLS[11] = shot(camCell((k, w, h, p) => world(k, w, h, cam({ roll: lerp(0, 0.36, p) }), { person: { z: 7 } }), p => `∠ ${Math.round(lerp(0, 0.36, p) * 57.3)}°`, 0.6, 2.2));
 
+// @element 13
+// 13 スローモーション
 CELLS[12] = shot((k, w, h, u) => {
   const q = P(u, 0.5, 4.3);
   world(k, w, h, cam({ y: 1.3 }), { person: { z: 7, y: jumpY(q), armUp: q > 0 && q < 1 }, extra: leaves(u, 1) });
   return '120fps ×0.25';
 });
 
+// @element 14
+// 14 スピードランプ: 速い→遅い（グラフで速さを表示）
+function rampTime(u) {   // 再生速度 v(u): 2.4 → 0.25（u 1.2〜1.9 で切替）
+  const v = x => lerp(2.4, 0.25, eIOs(P(x, 1.2, 1.9)));
+  let s = 0; const N = 60; for (let i = 0; i < N; i++) { const x = u * (i + .5) / N; s += v(x) * u / N; } return { s, v: v(u) };
+}
 CELLS[13] = shot((k, w, h, u) => {
   const uu = Math.min(u, CYC - RESET);
   const draw = (kk, uu) => {
@@ -916,6 +1048,8 @@ CELLS[13] = shot((k, w, h, u) => {
   return `×${(r > .5 ? 2.4 : v).toFixed(1)}`;
 });
 
+// @element 15
+// 15 タイムラプス: 太陽が動き、雲と人が早送り
 CELLS[14] = shot(camCell((k, w, h, p, u) => {
   const a = lerp(-1.25, 1.25, p);
   const clouds = [[-20 + mod(p * 140 + 0, 80) - 10, 18, 90, 2.2], [-50 + mod(p * 140 + 40, 80), 24, 120, 3], [-10 + mod(p * 140 + 20, 80) - 30, 13, 70, 1.6]];
@@ -930,6 +1064,8 @@ CELLS[14] = shot(camCell((k, w, h, p, u) => {
   });
 }, p => { const m = Math.round(lerp(6 * 60, 18 * 60, p) / 10) * 10; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }, 0.4, 4.1));
 
+// @element 16
+// 16 フリーズフレーム
 CELLS[15] = shot((k, w, h, u) => {
   // 跳躍の頂点で 1.4 秒止める
   const tj = u < 1.6 ? u : u < 3.0 ? 1.6 : u - 1.4;   // 実時間→映像時間
@@ -945,6 +1081,8 @@ CELLS[15] = shot((k, w, h, u) => {
   return frozen ? 'FREEZE' : '';
 });
 
+// @element 17
+// 17 ジャンプカット（同じ画角で人物の位置と時刻だけ飛ぶ）
 CELLS[16] = shot((k, w, h, u) => {
   const shots = [[-2.2, 0], [1.4, 1], [-0.4, 0], [2.4, 1], [0.6, 0]];
   const times = ['10:02', '10:17', '10:41', '11:06', '11:30'];
@@ -954,6 +1092,8 @@ CELLS[16] = shot((k, w, h, u) => {
   return times[i];
 });
 
+// @element 18
+// 18 マッチカット（投げたボール → 同じ位置・大きさの太陽）
 CELLS[17] = shot((k, w, h, u) => {
   const cut = 2.3;
   const BX = 120, BY = -46, BR = 17;
@@ -976,6 +1116,8 @@ CELLS[17] = shot((k, w, h, u) => {
   return u < cut ? 'SHOT 1' : 'SHOT 2';
 });
 
+// @element 19
+// 19 ホイップパン（ブレで次の場面へ）
 CELLS[18] = shot(abCell((k, w, h, u, A, B) => {
   const t0 = 1.7, t1 = 2.5;
   const at = (kk, s) => {   // s: 0..1 の進み。前半 A を右へ振り、後半 B が左から止まる
@@ -988,8 +1130,12 @@ CELLS[18] = shot(abCell((k, w, h, u, A, B) => {
   mblur(k, at, clamp(s - ds * 1.6), clamp(s + ds * 1.6), 9);
 }));
 
+// @element 20
+// 20 クロスディゾルブ
 CELLS[19] = shot(abCell((k, w, h, u, A, B) => blend(k, kk => A(kk, w, h), kk => B(kk, w, h), eIOs(P(u, 1.5, 3.0)))));
 
+// @element 21
+// 21 ワイプ
 CELLS[20] = shot(abCell((k, w, h, u, A, B) => {
   const p = eIO(P(u, 1.7, 2.8)), ex = p * (w + 8) - 4;
   A(k, w, h);
@@ -997,6 +1143,12 @@ CELLS[20] = shot(abCell((k, w, h, u, A, B) => {
   if (p > 0 && p < 1) { k.fillStyle = C.blue; k.fillRect(ex - 2, 0, 4, h); }
 }));
 
+// @element 22
+// 22 スマッシュカット（静かな場面 → 急に激しい場面）
+function meter(k, w, h, lv) {   // 音量メーター（左下）
+  const x = 24, y = h - 22, n = 8;
+  for (let i = 0; i < n; i++) { k.fillStyle = (i + 0.5) / n < lv ? C.blue : C.g2; k.fillRect(x + i * 9, y - 6 - i * 2.2, 6, 6 + i * 2.2); }
+}
 CELLS[21] = shot((k, w, h, u) => {
   const cut = 2.4, r = P(u, CYC - RESET, CYC);
   const quiet = (kk, uu) => {
@@ -1021,8 +1173,12 @@ CELLS[21] = shot((k, w, h, u) => {
   return u < cut || r > .5 ? '♪ 静か' : '♪ 大音量';
 });
 
+// @element 23
+// 23 Jカット: 音が先に次の場面（B）へ切り替わり、映像が後から追う
 CELLS[22] = shot(splitCell(0.2), 134);
 
+// @element 24
+// 24 Lカット: 映像が先に次の場面（B）へ切り替わり、前の場面（A）の音が残る
 CELLS[23] = shot(splitCell(-0.2), 134);
 
 return CELLS;
@@ -1098,6 +1254,8 @@ function finger(keys, downs, t, visible) {
 function pageLines(x, y, w) { bar(x, y, w * .45, C.line2, 11); bar(x, y + 24, w, C.line); bar(x, y + 42, w * .78, C.line); }
 const CELLS = [];
 
+// @element 01
+// 01 モーダル（Modal dialog）
 CELLS[0] = ui((w, h, t) => {
   pageLines(24, 18, 494);
   fillRR(24, 92, 120, 36, 8, C.blue); text('開く', 84, 110, 16, '#fff', 600, 'center');
@@ -1115,6 +1273,8 @@ CELLS[0] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, 86, 114], [1.5, 86, 114], [3.0, 389, 50], [3.5, 389, 50], [4.2, w + 30, h + 30]], [1.0, 3.3], t);
 });
 
+// @element 02
+// 02 ドロワー（Drawer (Off-canvas)）
 CELLS[1] = ui((w, h, t) => {
   strokeRR(24, 14, 110, 34, 8, C.line2, 1.5); text('メニュー', 79, 31, 15, '#555', 600, 'center');
   bar(160, 26, 140, C.line2, 11); pageLines(24, 70, 494); fillRR(24, 138, 494, 42, 8, C.block);
@@ -1129,6 +1289,8 @@ CELLS[1] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, 70, 34], [1.6, 70, 34], [3.0, 420, 120], [3.6, 420, 120], [4.2, w + 30, h + 30]], [1.0, 3.3], t);
 });
 
+// @element 03
+// 03 ボトムシート（Bottom sheet）
 CELLS[2] = ui((w, h, t) => {
   pageLines(24, 16, 494); fillRR(24, 76, 239, 54, 8, C.block); fillRR(279, 76, 239, 54, 8, C.block);
   fillRR(186, 144, 170, 36, 18, C.blue); text('詳細を見る', 271, 162, 15, '#fff', 600, 'center');
@@ -1147,6 +1309,8 @@ CELLS[2] = ui((w, h, t) => {
   finger([[.3, 271, 162], [1.6, 271, 162], [2.75, w / 2, h - 136 + 13], [3.0, w / 2, h - 136 + 13], [3.6, w / 2, h + 10]], [1.0, 3.0], t, (t > .6 && t < 1.6) || (t > 2.75 && t < 3.6));
 });
 
+// @element 04
+// 04 アコーディオン（Accordion）
 CELLS[3] = ui((w, h, t) => {
   const ex = eio(seg(t, 1.0, 1.35)) * (1 - eio(seg(t, 3.3, 3.62)));
   let y = 12; const H0 = 34, EX = 58;
@@ -1161,6 +1325,8 @@ CELLS[3] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, 300, 31], [1.6, 300, 31], [3.0, 300, 31], [3.55, 300, 31], [4.2, w + 30, h + 30]], [1.0, 3.3], t);
 });
 
+// @element 05
+// 05 ドロップダウン（Dropdown menu）
 CELLS[4] = ui((w, h, t) => {
   bar(24, 14, 90, C.line2, 10);
   const open = eo(seg(t, 1.0, 1.25)) * (1 - eio(seg(t, 2.3, 2.45)));
@@ -1181,6 +1347,8 @@ CELLS[4] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, 200, 56], [1.25, 200, 56], [1.6, 170, 121], [2.0, 170, 147], [2.45, 170, 147], [3.2, 170, 147], [4.2, w + 30, h + 30]], [1.0, 2.3], t);
 });
 
+// @element 06
+// 06 ツールチップ（Tooltip）
 CELLS[5] = ui((w, h, t) => {
   pageLines(24, 16, 494);
   bar(24, 116, 150, C.line2, 11); ring(196, 121, 13, C.blue, 2.2); text('?', 196, 122, 16, C.blue, 700, 'center', NUMF);
@@ -1196,6 +1364,8 @@ CELLS[5] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [1.05, 200, 126], [3.15, 200, 126], [4.1, w + 30, h + 30]], [], t);
 });
 
+// @element 07
+// 07 ポップオーバー（Popover）
 CELLS[6] = ui((w, h, t) => {
   pageLines(24, 16, 494);
   strokeRR(24, 112, 108, 36, 8, C.blue, 2); text('詳細', 78, 130, 15, C.blue, 600, 'center');
@@ -1214,6 +1384,8 @@ CELLS[6] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, 84, 134], [1.6, 84, 134], [3.0, 402, 157], [3.5, 402, 157], [4.2, w + 30, h + 30]], [1.0, 3.3], t);
 });
 
+// @element 08
+// 08 トースト（Toast notification）
 CELLS[7] = ui((w, h, t) => {
   bar(24, 16, 90, C.line2, 10); strokeRR(24, 34, 300, 34, 7, C.line2, 1.5); bar(24, 82, 90, C.line2, 10); strokeRR(24, 100, 300, 34, 7, C.line2, 1.5);
   fillRR(24, 146, 110, 36, 8, C.blue); text('保存', 79, 164, 16, '#fff', 600, 'center');
@@ -1228,6 +1400,8 @@ CELLS[7] = ui((w, h, t) => {
   pointer([[.3, -30, h + 30], [.95, 84, 168], [1.5, 84, 168], [2.2, -40, h + 40]], [1.0], t);
 });
 
+// @element 09
+// 09 タブ（Tabs）
 CELLS[8] = ui((w, h, t) => {
   const labs = ['概要', '料金', 'レビュー'], xs = [24, 114, 204], ws = [70, 70, 100];
   const c1 = eio(seg(t, 1.0, 1.25)), c2 = eio(seg(t, 2.2, 2.45)), c3 = eio(seg(t, 3.4, 3.65));
@@ -1252,6 +1426,8 @@ CELLS[8] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, 152, 34], [1.6, 152, 34], [2.15, 256, 34], [2.8, 256, 34], [3.35, 62, 34], [3.7, 62, 34], [4.25, w + 30, h + 30]], [1.0, 2.2, 3.4], t);
 });
 
+// @element 10
+// 10 カルーセル（Carousel）
 CELLS[9] = ui((w, h, t) => {
   const p = eio(seg(t, 1.0, 1.4)) + eio(seg(t, 2.1, 2.5)) + eio(seg(t, 3.2, 3.6));
   const sw = 330, gap = 18, cx = w / 2;
@@ -1269,6 +1445,8 @@ CELLS[9] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, w - 28, 88], [3.4, w - 28, 88], [4.2, w + 30, h + 30]], [1.0, 2.1, 3.2], t);
 });
 
+// @element 11
+// 11 トグルスイッチ（Toggle switch）
 CELLS[10] = ui((w, h, t) => {
   const st = [eo(seg(t, 1.0, 1.2)) * (1 - eo(seg(t, 3.0, 3.2))), eo(seg(t, 1.8, 2.0)) * (1 - eo(seg(t, 3.6, 3.8))), 0];
   for (let i = 0; i < 3; i++) {
@@ -1281,6 +1459,8 @@ CELLS[10] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, 486, 30], [1.35, 486, 30], [1.75, 486, 90], [2.5, 486, 90], [2.95, 486, 30], [3.25, 486, 30], [3.55, 486, 90], [3.85, 486, 90], [4.3, w + 30, h + 30]], [1.0, 1.8, 3.0, 3.6], t);
 });
 
+// @element 12
+// 12 セグメントコントロール（Segmented control）
 CELLS[11] = ui((w, h, t) => {
   const pos = eio(seg(t, 1.0, 1.25)) + eio(seg(t, 2.1, 2.35)) - 2 * eio(seg(t, 3.3, 3.55));
   const sx = 121, sy = 12, sw = 300, sh = 40, cw = sw / 3;
@@ -1294,6 +1474,8 @@ CELLS[11] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, 276, 36], [1.6, 276, 36], [2.05, 376, 36], [2.8, 376, 36], [3.25, 176, 36], [3.7, 176, 36], [4.25, w + 30, h + 30]], [1.0, 2.1, 3.3], t);
 });
 
+// @element 13
+// 13 チップ（Filter chips）
 CELLS[12] = ui((w, h, t) => {
   const chips = ['すべて', '新着', '人気', '無料']; let x = 24; const pos = [];
   const on = [0, eo(seg(t, 0.95, 1.1)) * (1 - eo(seg(t, 3.0, 3.15))), 0, eo(seg(t, 1.75, 1.9)) * (1 - eo(seg(t, 3.6, 3.75)))];
@@ -1314,6 +1496,8 @@ CELLS[12] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.9, 130, 32], [1.3, 130, 32], [1.7, 300, 32], [2.5, 300, 32], [2.95, 130, 32], [3.2, 130, 32], [3.55, 296, 32], [3.85, 296, 32], [4.3, w + 30, h + 30]], [0.95, 1.75, 3.0, 3.6], t);
 });
 
+// @element 14
+// 14 レンジスライダー（Range slider）
 CELLS[13] = ui((w, h, t) => {
   // つまみ2つで範囲を選ぶ：下限 ¥1,000→¥3,000、上限 ¥10,000→¥8,000、のち元へ戻す
   const LO = tt => .1 + .2 * eio(seg(tt, 1.0, 1.6)) - .2 * eio(seg(tt, 3.55, 3.9));
@@ -1348,6 +1532,8 @@ CELLS[13] = ui((w, h, t) => {
   pointer([[0, pos[0], pos[1]]], [1.0, 2.1, 2.95, 3.55], t);
 });
 
+// @element 15
+// 15 ステッパー（Stepper (+/−)）
 CELLS[14] = ui((w, h, t) => {
   bar(171, 24, 90, C.line2, 10);
   const plus = [.9, 1.35, 1.8], minus = [2.8, 3.25, 3.7];
@@ -1365,6 +1551,8 @@ CELLS[14] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.85, 342, 86], [2.3, 342, 86], [2.75, 202, 86], [3.75, 202, 86], [4.3, w + 30, h + 30]], [...plus, ...minus], t);
 });
 
+// @element 16
+// 16 ページネーション（Pagination）
 CELLS[15] = ui((w, h, t) => {
   const page = t < 1.05 ? 0 : t < 2.15 ? 1 : t < 3.35 ? 2 : 0;
   const fade = Math.min(...[1.05, 2.15, 3.35].map(c => Math.abs(t - c) < .2 ? Math.abs(t - c) / .2 : 1));
@@ -1379,6 +1567,8 @@ CELLS[15] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, px(2), 166], [1.6, px(2), 166], [2.05, px(3), 166], [2.8, px(3), 166], [3.25, px(1), 166], [3.65, px(1), 166], [4.25, w + 30, h + 30]], [1.0, 2.1, 3.3], t);
 });
 
+// @element 17
+// 17 ハンバーガーメニュー（Hamburger menu）
 CELLS[16] = ui((w, h, t) => {
   const a = eio(seg(t, 1.0, 1.3)) * (1 - eio(seg(t, 3.3, 3.6)));
   pageLines(24, 66, 494); fillRR(24, 134, 494, 46, 8, C.block);
@@ -1400,6 +1590,8 @@ CELLS[16] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, w - 38, 26], [3.5, w - 38, 26], [4.2, w + 30, h + 30]], [1.0, 3.3], t);
 });
 
+// @element 18
+// 18 パンくずリスト（Breadcrumbs）
 CELLS[17] = ui((w, h, t) => {
   const up = eio(seg(t, 1.0, 1.25)) * (1 - eio(seg(t, 2.7, 2.95))); // 1=「講座」の階層にいる
   let x = 24; const y = 24;
@@ -1416,6 +1608,8 @@ CELLS[17] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, kx + kw / 2, 30], [1.6, kx + kw / 2, 30], [2.4, 104, 120], [3.1, 104, 120], [3.9, w + 30, h + 30]], [1.0, 2.7], t);
 });
 
+// @element 19
+// 19 メガメニュー（Mega menu）
 CELLS[18] = ui((w, h, t) => {
   const a = eo(seg(t, 1.05, 1.3)) * (1 - eio(seg(t, 3.15, 3.4)));
   pageLines(24, 62, 494); fillRR(24, 130, 494, 50, 8, C.block);
@@ -1434,6 +1628,8 @@ CELLS[18] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [1.0, 205, 26], [1.4, 205, 26], [1.8, 196, 98], [2.9, 196, 98], [3.2, 300, 200], [3.9, w + 30, h + 30]], [], t);
 });
 
+// @element 20
+// 20 ステップインジケーター（Step indicator）
 CELLS[19] = ui((w, h, t) => {
   const clicks = [.9, 1.7, 2.5]; let step = 0; clicks.forEach(c => { if (t >= c) step++; });
   const reset = seg(t, 3.75, 4.05), back = seg(t, 4.05, 4.3);
@@ -1455,6 +1651,8 @@ CELLS[19] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.85, w - 74, 166], [2.6, w - 74, 166], [3.3, w + 30, h + 30]], clicks, t);
 });
 
+// @element 21
+// 21 スケルトン（Skeleton screen）
 CELLS[20] = ui((w, h, t) => {
   const sk = seg(t, 1.05, 1.2) * (1 - seg(t, 3.0, 3.3));
   ring(w - 40, 26, 14, C.line2, 1.8); X.beginPath(); X.arc(w - 40, 26, 7, -Math.PI * .1, Math.PI * 1.4); X.strokeStyle = '#666'; X.lineWidth = 2.2; X.stroke();
@@ -1476,6 +1674,8 @@ CELLS[20] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, w - 38, 30], [1.4, w - 38, 30], [2.1, w + 30, h + 30]], [1.0], t);
 });
 
+// @element 22
+// 22 スピナー（Spinner）
 CELLS[21] = ui((w, h, t) => {
   const load = seg(t, 1.05, 1.2) * (1 - seg(t, 2.95, 3.05));
   const done = seg(t, 2.95, 3.15) * (1 - seg(t, 3.75, 4.0));
@@ -1490,6 +1690,8 @@ CELLS[21] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [.95, w / 2 + 6, 166], [1.5, w / 2 + 6, 166], [2.2, w + 30, h + 30]], [1.0], t);
 });
 
+// @element 23
+// 23 バッジ（Badge）
 CELLS[22] = ui((w, h, t) => {
   X.fillStyle = '#fff'; X.fillRect(0, 0, w, 54); X.fillStyle = C.line; X.fillRect(0, 54, w, 1.5);
   fillRR(24, 19, 76, 16, 4, C.mb);
@@ -1510,6 +1712,8 @@ CELLS[22] = ui((w, h, t) => {
   pointer([[.3, w + 30, h + 30], [2.3, w + 30, h + 30], [2.95, bx + 2, by + 4], [3.4, bx + 2, by + 4], [4.1, w + 30, h + 30]], [3.0], t);
 });
 
+// @element 24
+// 24 エンプティステート（Empty state）
 CELLS[23] = ui((w, h, t) => {
   const r1 = eio(seg(t, 0.95, 1.25)), r2 = eio(seg(t, 1.65, 1.95));
   const back = eo(seg(t, 3.35, 3.7));
@@ -1674,6 +1878,8 @@ function enteredAt(sy, top, line, u) {
 }
 const CELLS = [];
 
+// @element 01
+// 01 パララックススクロール（スクロールすると、空・山・見出しが違う速さで動く）
 CELLS[0] = (k, w, h, u) => {
   frame(k);
   const s = steps([[0.3, 0], [1.9, 1], [2.9, 1], [4.3, 0]], u), y = s * 120;
@@ -1695,6 +1901,8 @@ CELLS[0] = (k, w, h, u) => {
   });
 };
 
+// @element 02
+// 02 スクロールでフェードイン（画面に入った要素が、下から浮かび上がって現れる）
 CELLS[1] = (k, w, h, u) => {
   frame(k);
   const SY = t => steps([[0.35, 0], [1.0, 95], [1.5, 95], [2.1, 200], [3.2, 200], [4.4, 0]], t), y = SY(u);
@@ -1718,6 +1926,8 @@ CELLS[1] = (k, w, h, u) => {
   });
 };
 
+// @element 03
+// 03 追従ヘッダー（スクロールすると、ヘッダーが画面の上で止まってついてくる）
 CELLS[2] = (k, w, h, u) => {
   frame(k);
   const y = steps([[0.4, 0], [1.3, 110], [1.9, 110], [2.8, 250], [3.4, 250], [4.4, 0]], u);
@@ -1739,6 +1949,8 @@ CELLS[2] = (k, w, h, u) => {
   });
 };
 
+// @element 04
+// 04 ピン留め（セクションが画面に止まったまま、中身だけがスクロールで進む）
 CELLS[3] = (k, w, h, u) => {
   frame(k);
   const y = steps([[0.3, 0], [3.0, 500], [3.5, 500], [4.5, 0]], u);
@@ -1769,6 +1981,8 @@ CELLS[3] = (k, w, h, u) => {
   });
 };
 
+// @element 05
+// 05 横スクロール（縦にスクロールすると、カードの列が横へ流れる）
 CELLS[4] = (k, w, h, u) => {
   frame(k);
   const y = steps([[0.3, 0], [3.0, 420], [3.5, 420], [4.5, 0]], u);
@@ -1790,6 +2004,8 @@ CELLS[4] = (k, w, h, u) => {
   });
 };
 
+// @element 06
+// 06 スクロールスナップ（少しスクロールすると、次のセクションの頭までピタッと送られる）
 CELLS[5] = (k, w, h, u) => {
   frame(k);
   const T = CYC / 2, lu = mod(u, T), dir = u < T ? 1 : -1, from = u < T ? 0 : VH, DRIFT = 34;
@@ -1809,6 +2025,8 @@ CELLS[5] = (k, w, h, u) => {
   });
 };
 
+// @element 07
+// 07 スクロールプログレスバー（読み進めた分だけ、画面上の線が伸びる）
 CELLS[6] = (k, w, h, u) => {
   frame(k);
   const MAX = 430;
@@ -1825,6 +2043,8 @@ CELLS[6] = (k, w, h, u) => {
   });
 };
 
+// @element 08
+// 08 マーカーアニメーション（大事な言葉が画面に入ると、蛍光ペンの線が左から引かれる）
 CELLS[7] = (k, w, h, u) => {
   frame(k);
   const SY = t => steps([[0.35, 0], [1.0, 90], [1.6, 90], [2.2, 180], [3.3, 180], [4.4, 0]], t), y = SY(u);
@@ -1846,6 +2066,8 @@ CELLS[7] = (k, w, h, u) => {
   });
 };
 
+// @element 09
+// 09 ホバーで浮き上がる（カーソルが乗ったカードが、影をつけて少し持ち上がる）
 CELLS[8] = (k, w, h, u) => {
   frame(k);
   const CX = [26, 192, 358], CY = 18, CWD = 146, CHT = 128, LIFT = 10;
@@ -1864,6 +2086,8 @@ CELLS[8] = (k, w, h, u) => {
   });
 };
 
+// @element 10
+// 10 ホバーで画像ズーム（枠はそのままで、中の写真だけがゆっくり拡大する）
 CELLS[9] = (k, w, h, u) => {
   frame(k);
   const FX = [22, 267], FY = 16, FW = 222, FH = 118, ZOOM = 0.15;
@@ -1879,6 +2103,8 @@ CELLS[9] = (k, w, h, u) => {
   });
 };
 
+// @element 11
+// 11 マウスストーカー（カーソルのあとを、丸が少し遅れて追いかける）
 CELLS[10] = (k, w, h, u) => {
   frame(k);
   const cur = t => [255 + 175 * Math.sin(2 * Math.PI * t / CYC), 86 + 46 * Math.sin(4 * Math.PI * t / CYC)];
@@ -1894,6 +2120,8 @@ CELLS[10] = (k, w, h, u) => {
   });
 };
 
+// @element 12
+// 12 マグネティックボタン（カーソルが近づくと、ボタンが吸い寄せられ、離れるとぷるんと戻る）
 CELLS[11] = (k, w, h, u) => {
   frame(k);
   const BX = VW / 2, BY = 84, R = 110, PULL = 0.35;
@@ -1922,6 +2150,8 @@ CELLS[11] = (k, w, h, u) => {
   });
 };
 
+// @element 13
+// 13 リップルエフェクト（押した場所から、ボタンの中に波紋が広がる）
 CELLS[12] = (k, w, h, u) => {
   frame(k);
   const B = { x: 115, y: 78, w: 280, h: 56 }, TAPS = [[0.7, 165, 110], [2.9, 345, 100]], DUR = 0.6;
@@ -1942,6 +2172,8 @@ CELLS[12] = (k, w, h, u) => {
   });
 };
 
+// @element 14
+// 14 下線アニメーション（リンクにカーソルを乗せると下線が左から伸び、離れると右へ抜ける）
 CELLS[13] = (k, w, h, u) => {
   frame(k);
   const LINKS = ['サービス', '実績', '会社概要'], F = `800 20px ${JP}`, GAP = 56, LY = 84, DUR = 0.3;
@@ -1964,6 +2196,8 @@ CELLS[13] = (k, w, h, u) => {
   });
 };
 
+// @element 15
+// 15 ビフォーアフタースライダー（真ん中の線をドラッグすると、加工前と加工後の写真の境目が動く）
 CELLS[14] = (k, w, h, u) => {
   frame(k);
   const F = { x: 76, y: 14, w: 359, h: 140 };
@@ -1987,6 +2221,8 @@ CELLS[14] = (k, w, h, u) => {
   });
 };
 
+// @element 16
+// 16 離脱防止ポップアップ（カーソルがタブや閉じるボタンの方へ出ていくと、引き止める小窓が出る）
 CELLS[15] = (k, w, h, u) => {
   frame(k);
   const OX = WIN.x, OY = WIN.y + WIN.bar;               // カーソルは窓の外（タブ・アドレスバー）まで出るので、カードの座標で描く
@@ -2013,6 +2249,8 @@ CELLS[15] = (k, w, h, u) => {
   k.save(); k.beginPath(); k.rect(0, 0, CW, CH); k.clip(); k.translate(OX, OY); click(k, cx, cy, u, [CLOSE]); k.restore();
 };
 
+// @element 17
+// 17 ローディング画面（数字が100%まで進むと、幕が上がってページが現れる）
 CELLS[16] = (k, w, h, u) => {
   frame(k);
   const n = Math.round(100 * eOut(P(u, 0.25, 2.1)));
@@ -2034,6 +2272,8 @@ CELLS[16] = (k, w, h, u) => {
   });
 };
 
+// @element 18
+// 18 遅延読み込み（画面に入った画像だけ、その時点で読み込まれて表示される）
 CELLS[17] = (k, w, h, u) => {
   frame(k);
   const SY = t => steps([[0.35, 0], [1.1, 110], [1.7, 110], [2.5, 225], [3.5, 225], [4.5, 0]], t), y = SY(u);
@@ -2057,6 +2297,8 @@ CELLS[17] = (k, w, h, u) => {
   });
 };
 
+// @element 19
+// 19 無限スクロール（いちばん下まで来ると読み込み表示が出て、続きが足される）
 CELLS[18] = (k, w, h, u) => {
   frame(k);
   // 1周期で 3件（156px）ぶん進む。周期の終わりは始まりと同じ見た目（内容は3件ごとにくり返す）
@@ -2079,6 +2321,8 @@ CELLS[18] = (k, w, h, u) => {
   });
 };
 
+// @element 20
+// 20 ページ遷移アニメーション（リンクを押すと、色の幕が横切って次のページに切り替わる）
 CELLS[19] = (k, w, h, u) => {
   frame(k, u >= 1.3 && u < 3.5 ? 'example.com/works/02' : 'example.com/works');
   const CLK = [0.8, 3.0];
@@ -2102,6 +2346,8 @@ CELLS[19] = (k, w, h, u) => {
   });
 };
 
+// @element 21
+// 21 スムーススクロール（メニューを押すと、ページがなめらかに目的の場所まで動く）
 CELLS[20] = (k, w, h, u) => {
   frame(k);
   const TO = 296;   // 「料金」セクションの頭（330）− ヘッダーの高さ（34）
@@ -2128,6 +2374,8 @@ CELLS[20] = (k, w, h, u) => {
   });
 };
 
+// @element 22
+// 22 マーキー（文字の帯が、途切れずに横へ流れ続ける）
 CELLS[21] = (k, w, h, u) => {
   frame(k);
   const WORDS = ['WEB DESIGN', 'BRANDING', 'MOTION', 'UI/UX'], F = `800 30px ${EN}`, GAPW = 64;
@@ -2146,6 +2394,8 @@ CELLS[21] = (k, w, h, u) => {
   });
 };
 
+// @element 23
+// 23 グラデーションアニメーション（背景のグラデーションの色が、ゆっくり流れるように動き続ける）
 CELLS[22] = (k, w, h, u) => {
   frame(k);
   const a = 2 * Math.PI * u / CYC;                        // 4.8秒で1周
@@ -2163,6 +2413,8 @@ CELLS[22] = (k, w, h, u) => {
   });
 };
 
+// @element 24
+// 24 ふわふわアニメーション（画面の飾りが、ゆっくり上下に浮き沈みし続ける）
 CELLS[23] = (k, w, h, u) => {
   frame(k);
   const bob = (T, A, ph) => -A * Math.sin(2 * Math.PI * u / T + ph);   // 上下（easeInOut に近いサイン波）
@@ -2445,6 +2697,8 @@ function histo(k, c, s) {
 
 const CELLS = [];
 
+// @element 01
+// 逆光: 太陽が画面の外から頭の真後ろへ回り込み、輪郭が光って人物は暗くなる
 CELLS[0] = cell((k, u) => {
   const a = env(u);
   const BACK = Object.assign({}, BASE, { sky: '#FFF4DC', sky2: '#FFEBC4', far: '#F6E2BE', ground: '#F7EAD3', bld: '#F7E9D2', winOff: '#EEDCBF', win: '#EEDCBF', tree: '#EEDCBF', edge: '#E3CFAE', post: '#CDB894', trunk: '#E3CFAE', bulb: '#E3CFAE' });
@@ -2456,6 +2710,8 @@ CELLS[0] = cell((k, u) => {
   k.save(); k.globalAlpha = 0.22 * a; k.fillStyle = BASE.glow; k.fillRect(0, 0, CW, CH); k.restore();
 });
 
+// @element 02
+// リムライト: 周りが暗くなり、斜め後ろ左右の2灯で頭と肩の輪郭だけが細く光る
 CELLS[1] = cell((k, u) => {
   const a = env(u);
   stagePortrait(k, pal(BASE, DARK, a));
@@ -2467,6 +2723,8 @@ CELLS[1] = cell((k, u) => {
   hud(k, '±135°');
 });
 
+// @element 03
+// シルエット: 露出を明るい空に合わせると、人物も建物も木も黒い形だけになる
 CELLS[2] = cell((k, u) => {
   const a = env(u), INK = '#2A2D36';
   const SILH = mapPal(BASE, () => INK);
@@ -2476,6 +2734,8 @@ CELLS[2] = cell((k, u) => {
   hud(k, `${(-2 * a).toFixed(1).replace('-0.0', '±0.0')} EV`);
 });
 
+// @element 04
+// スプリットライティング: 光が真横（90°）へ回り、顔の右半分が影に沈む
 CELLS[3] = cell((k, u) => {
   const a = env(u), az = lerp(0.35, Math.PI / 2, a);
   stagePortrait(k, pal(BASE, DIM, a));
@@ -2490,6 +2750,8 @@ CELLS[3] = cell((k, u) => {
   hud(k, `${Math.round(az * 180 / Math.PI)}° · ↑0°`);
 });
 
+// @element 05
+// レンブラントライティング: 斜め45°・上からの光。影側の頬に三角形の光が残る
 CELLS[4] = cell((k, u) => {
   const a = env(u), R = PR, W = torsoW(R);
   stagePortrait(k, pal(BASE, DIM, a));
@@ -2510,6 +2772,8 @@ CELLS[4] = cell((k, u) => {
   hud(k, '45° · ↑45°');
 });
 
+// @element 06
+// バタフライライティング: 顔の正面・高い位置からの光。顔は左右対称に明るく、あごの下にだけ小さな影
 CELLS[5] = cell((k, u) => {
   const a = env(u), R = PR, W = torsoW(R);
   stagePortrait(k, pal(BASE, DIM, a));
@@ -2523,6 +2787,8 @@ CELLS[5] = cell((k, u) => {
   hud(k, '0° · ↑45°');
 });
 
+// @element 07
+// ゴールデンアワー: 太陽が地平線近くまで下り、全体が橙に染まって影が長く伸びる
 CELLS[6] = cell((k, u) => {
   const a = env(u), R = PR, W = torsoW(R);
   const GOLD = {
@@ -2542,6 +2808,8 @@ CELLS[6] = cell((k, u) => {
   hud(k, clock(lerp(720, 1060, a)));
 });
 
+// @element 08
+// ブルーアワー: 日が沈んだ後、空が深い青になり、窓と街灯の暖かい光が灯る
 CELLS[7] = cell((k, u) => {
   const a = env(u);
   const p = pal(BASE, NIGHT, a);
@@ -2553,6 +2821,8 @@ CELLS[7] = cell((k, u) => {
   hud(k, clock(lerp(720, 1115, a)));
 });
 
+// @element 09
+// ボケ: 絞りを開けると、人物はくっきりのまま、背景の灯りが大きな丸になってにじむ
 CELLS[8] = cell((k, u) => {
   const a = env(u), p = pal(BASE, DIM, a);
   const [B, kb] = layer('bokeh'); stageStreet(kb, p, { person: false });
@@ -2576,6 +2846,8 @@ CELLS[8] = cell((k, u) => {
   hud(k, stops[Math.round(a * 7)]);
 });
 
+// @element 10
+// ティルトシフト: 上下の帯がぼけて中央の帯だけピントが合い、街と小さな人と車が模型のように見える
 CELLS[9] = cell((k, u) => {
   const a = env(u), carX = lerp(-60, 600, u / CYC);
   const minis = D => { [[196, 26], [322, 26], [340, 23], [452, 25]].forEach(([x, h]) => figure(D, x, 172, h, BASE.person)); };
@@ -2591,6 +2863,8 @@ CELLS[9] = cell((k, u) => {
   k.restore();
 });
 
+// @element 11
+// 長時間露光: シャッターを開け続けると、夜道の車は消え、ライトだけが光の線になる
 CELLS[10] = cell((k, u) => {
   const a = env(u), x = lerp(-60, 600, u / CYC);
   const p = pal(BASE, NIGHT, a);
@@ -2615,6 +2889,8 @@ CELLS[10] = cell((k, u) => {
   hud(k, a > 0.5 ? '8″' : '1/250');
 });
 
+// @element 12
+// 流し撮り: 走る車を追ってカメラを振ると、車はくっきり、背景だけ横に流れる
 CELLS[11] = cell((k, u) => {
   const a = env(u);
   const drive = lerp(-80, 620, u / CYC), x = lerp(drive, 270 + 10 * Math.sin(u / CYC * TAU), a);
@@ -2630,6 +2906,8 @@ CELLS[11] = cell((k, u) => {
   hud(k, a > 0.5 ? '1/15' : '1/1000');
 });
 
+// @element 13
+// レンズフレア: 建物の陰から太陽が出ると、画面の中心をはさんで反対側へ光の玉が並ぶ
 CELLS[12] = cell((k, u) => {
   const a = env(u), sx = lerp(428, 474, a), sy = lerp(74, 30, a);
   stageStreet(k, BASE, { sun: [sx, sy, 13, 1] });
@@ -2651,6 +2929,8 @@ CELLS[12] = cell((k, u) => {
   k.restore();
 });
 
+// @element 14
+// 魚眼レンズ: 中心がふくらみ、建物の縦の線が外側へ丸く曲がる
 CELLS[13] = cell((k, u) => {
   const a = env(u), kk = 1.25 * a, cx = CW / 2, cy = CH / 2, R2 = cx * cx + cy * cy;
   const M = kk < 0.002 ? null : (x, y) => { const dx = x - cx, dy = y - cy, g = (1 + kk) / (1 + kk * (dx * dx + dy * dy) / R2); return [cx + dx * g, cy + dy * g]; };
@@ -2658,6 +2938,8 @@ CELLS[13] = cell((k, u) => {
   hud(k, `${Math.round(lerp(24, 8, a))}mm`);
 });
 
+// @element 15
+// 色収差: 赤・緑・青を少しずつ違う大きさで重ね、画面の端ほど縁に赤と青のずれが出る
 CELLS[14] = cell((k, u) => {
   const a = env(u), s = 0.02 * a, cx = CW / 2, cy = CH / 2;
   if (s < 0.0005) { stageStreet(k, BASE); return; }
@@ -2669,6 +2951,8 @@ CELLS[14] = cell((k, u) => {
   }
 });
 
+// @element 16
+// 周辺減光（ビネット）: 四隅だけがなだらかに暗くなり、中央の人物に目が集まる
 CELLS[15] = cell((k, u) => {
   const a = env(u);
   stageStreet(k, BASE);
@@ -2679,6 +2963,8 @@ CELLS[15] = cell((k, u) => {
   k.fillStyle = g; k.fillRect(-CW, -CW, CW * 2, CW * 2); k.restore();
 });
 
+// @element 17
+// ハイキー: 明るい色だけになり、影はごく薄く、明るさの山が右端へ寄る
 CELLS[16] = cell((k, u) => {
   const a = env(u);
   const HIGH = {
@@ -2690,6 +2976,8 @@ CELLS[16] = cell((k, u) => {
   histo(k, lerp(0.56, 0.85, a), lerp(0.2, 0.09, a));
 });
 
+// @element 18
+// ローキー: 画面の大半が暗く沈み、横からの光が当たる縁だけが浮かぶ
 CELLS[17] = cell((k, u) => {
   const a = env(u);
   const LOW = Object.assign({}, DARK, { sun: DARK.sky, glow: DARK.sky, person: '#25272E', lit: '#FFB547' });
@@ -2697,18 +2985,24 @@ CELLS[17] = cell((k, u) => {
   histo(k, lerp(0.56, 0.14, a), lerp(0.2, 0.08, a));
 });
 
+// @element 19
+// モノクロ: 色を抜き、明るさだけで見せる（コントラストを少し強める）
 CELLS[18] = cell((k, u) => {
   const a = env(u);
   const GRAY = mapPal(BASE, c => { const g = clamp((lum(c) - 140) * 1.25 + 140, 0, 255); return toHex([g, g, g]); });
   stageLand(k, pal(BASE, GRAY, a));
 });
 
+// @element 20
+// デュオトーン: 暗い所を藍、明るい所をピンクの2色だけに置き換える
 CELLS[19] = cell((k, u) => {
   const a = env(u);
   const DUO = mapPal(BASE, c => mixc('#1F2A5C', '#FF9FB2', Math.pow(clamp((lum(c) - 70) / (250 - 70)), 2.4)));
   stageLand(k, pal(BASE, DUO, a));
 });
 
+// @element 21
+// ティール＆オレンジ: 空と影を青緑、日の当たる肌と太陽を橙に寄せる
 CELLS[20] = cell((k, u) => {
   const a = env(u);
   const TO = {
@@ -2719,6 +3013,8 @@ CELLS[20] = cell((k, u) => {
   stageLand(k, pal(BASE, TO, a));
 });
 
+// @element 22
+// フィルムグレイン: 細かい粒子が全体に乗り、全体が少し暖かい色に寄る
 CELLS[21] = cell((k, u) => {
   const a = env(u);
   const FILM = mapPal(BASE, c => mixc(c, '#F2DDBE', 0.16));
@@ -2728,6 +3024,8 @@ CELLS[21] = cell((k, u) => {
   stageLand(k, p); grain(k);
 });
 
+// @element 23
+// ライトリーク: 右端から、フィルムに光がもれたような赤と橙のにじみが帯になって入る
 CELLS[22] = cell((k, u) => {
   const a = env(u), w = Math.sin(u / CYC * TAU);
   stageLand(k, BASE);
@@ -2738,6 +3036,8 @@ CELLS[22] = cell((k, u) => {
   k.restore();
 });
 
+// @element 24
+// 二重露光: 背景が白く飛び、胸像の形の中にだけ丘と家と木と太陽が写り込む
 CELLS[23] = cell((k, u) => {
   const a = env(u);
   const DX = Object.assign({}, BASE, { sky: '#D3DBE6', sky2: '#D3DBE6', far: '#9AA8BD', mid: '#76869F', ground: '#55647E', bld: '#E8ECF2', edge: '#55647E', win: '#9AA8BD', winOff: '#9AA8BD', tree: '#3F4C66', trunk: '#3F4C66' });
@@ -2887,6 +3187,8 @@ const TA = 0.5, TB = 1.5;
 // 破片や紙の形（多角形）のパス。ページめくり（20）とガラス割れ（22）で使う
 function polyPath(k, pts) { k.beginPath(); pts.forEach((p, i) => i ? k.lineTo(p[0], p[1]) : k.moveTo(p[0], p[1])); k.closePath(); }
 
+// @element 01
+// 01 アンティシペーション（進む向きと逆へ少し引いて、つぶれて溜めてから、勢いよく飛び出す）
 CELLS[0] = (k, w, h, u) => {
   u = snapU(u);
   stage(k);
@@ -2916,6 +3218,21 @@ CELLS[0] = (k, w, h, u) => {
   k.restore();
 };
 
+// @element 02
+// 02 フォロースルー（体が止まった後も、旗としっぽだけが遅れて揺れて収まる）
+const FTAB = (() => {
+  const T = CYC / 2, dt = 1 / 600, N = Math.ceil(T / dt) + 2, D = CW - 2 * 118;
+  const pos = lu => { const q = P(lu, 0.15, 0.85), c = 1 / 0.85; return (q < 0.3 ? q * q / 0.6 : 0.15 + (q - 0.3)) * c; };
+  const A = new Float32Array(N), B = new Float32Array(N);
+  let a = 0, va = 0, b = 0, vb = 0, xp = 0, vp = 0;
+  for (let i = 0; i < N; i++) {
+    const lu = i * dt, x = pos(lu) * D, v = (x - xp) / dt, acc = i ? (v - vp) / dt : 0; xp = x; vp = v;
+    va += (-121 * a - 5.5 * va - acc * 0.0175) * dt; a += va * dt;
+    vb += (-56 * b - 2.8 * vb - acc * 0.012) * dt; b += vb * dt;
+    const fade = 1 - smooth(P(lu, T - 0.3, T)); A[i] = a * fade; B[i] = b * fade;
+  }
+  return { A, B, pos, D };
+})();
 CELLS[1] = (k, w, h, u) => {
   u = snapU(u);
   stage(k);
@@ -2952,6 +3269,10 @@ CELLS[1] = (k, w, h, u) => {
   k.fillStyle = '#fff'; k.beginPath(); k.arc(x + Math.sin(a) * L, top - Math.cos(a) * L, 6, 0, 7); k.fill();
 };
 
+// @element 03
+// 03 バウンス（ボールが落ちて、だんだん低く弾みながら止まる）
+const BNC = (() => { const g = 1900, e = 0.56, d = 190, t0 = Math.sqrt(2 * d / g), v0 = g * t0; const segs = []; let t = t0, v = v0 * e; while (v > 35) { segs.push({ t, v }); t += 2 * v / g; v *= e; } const imp = [{ t: t0, v: v0 }]; segs.forEach((s, i) => { if (i) imp.push({ t: s.t, v: segs[i - 1].v }); }); return { g, d, t0, segs, imp, end: t }; })();
+function bounceH(t) { const B = BNC; if (t < B.t0) return B.d - 0.5 * B.g * Math.max(0, t) * Math.max(0, t) * (t < 0 ? 0 : 1); for (const s of B.segs) { const tau = t - s.t; if (tau >= 0 && tau < 2 * s.v / B.g) return s.v * tau - 0.5 * B.g * tau * tau; } return 0; }
 CELLS[2] = (k, w, h, u) => {
   u = snapU(u);
   stage(k);
@@ -2976,6 +3297,10 @@ CELLS[2] = (k, w, h, u) => {
   }
 };
 
+// @element 04
+// 04 ウィグル（ベルが、小刻みに不規則に揺れ続ける。1回の衝撃ではなく、ずっと続く細かい揺れ）
+const WGF = 2 * Math.PI / CYC;
+const wsum = (u, arr) => arr.reduce((s, [kk, am, ph]) => s + am * Math.sin(WGF * kk * u + ph), 0);
 CELLS[3] = (k, w, h, u) => {
   stage(k);
   const rot = wsum(u, [[23, 0.085, 0.3], [31, 0.065, 1.9], [43, 0.05, 4.2], [59, 0.035, 2.6]]);
@@ -2996,6 +3321,8 @@ CELLS[3] = (k, w, h, u) => {
   k.restore();
 };
 
+// @element 05
+// 05 パルス（ハートが鼓動のように、ドクン・ドクンと大きさを脈打たせる）
 CELLS[4] = (k, w, h, u) => {
   stage(k);
   const T = CYC / 4, lu = mod(u, T), X = w / 2, Y = h / 2 + 10;
@@ -3011,6 +3338,10 @@ CELLS[4] = (k, w, h, u) => {
   k.fillStyle = 'rgba(255,255,255,.75)'; k.beginPath(); k.ellipse(-30, -28, 9, 6, -0.7, 0, 7); k.fill(); k.restore();
 };
 
+// @element 06
+// 06 モーションパス（点線の道に沿って、紙飛行機が向きを変えながら進む）
+const MPX = th => 270 + 112 * th - 150 * Math.sin(th), MPY = th => 106 - 74 * Math.cos(th);
+const MP = (() => { const pts = []; for (let i = 0; i <= 400; i++) { const th = -Math.PI + 2 * Math.PI * i / 400; pts.push([MPX(th), MPY(th)]); } return pts; })();
 CELLS[5] = (k, w, h, u) => {
   stage(k);
   k.save(); k.setLineDash([2, 15]); k.lineCap = 'round'; k.strokeStyle = C.dim; k.lineWidth = 6; k.beginPath(); MP.forEach((p, i) => i ? k.lineTo(p[0], p[1]) : k.moveTo(p[0], p[1])); k.stroke(); k.restore();
@@ -3027,6 +3358,8 @@ CELLS[5] = (k, w, h, u) => {
   k.restore();
 };
 
+// @element 07
+// 07 ピンポンループ（端まで行ったら、同じ道を逆再生のように戻ってくる。往復をくり返す）
 CELLS[6] = (k, w, h, u) => {
   u = snapU(u);
   stage(k);
@@ -3054,6 +3387,8 @@ CELLS[6] = (k, w, h, u) => {
   k.fillStyle = C.yel; k.beginPath(); k.arc(tx0 + (tx1 - tx0) * g, ty, 12, 0, 7); k.fill();
 };
 
+// @element 08
+// 08 ストップモーション風（1秒8コマのカクカクした動き。コマごとに位置が少しずつぶれる）
 CELLS[7] = (k, w, h, u) => {
   u = snapU(u);
   stage(k);
@@ -3076,6 +3411,9 @@ CELLS[7] = (k, w, h, u) => {
   txt(k, '8コマ/秒', w - 16, 50, `800 24px ${JP}`, C.dim, 'right', 'middle');
 };
 
+// @element 09
+// 09 テキストスクランブル（ランダムな文字が入れ替わり続け、左から順に正しい単語に決まる）
+const SCR_GL = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#$%&@?';
 CELLS[8] = (k, w, h, u) => {
   u = snapU(u);
   stage(k);
@@ -3094,6 +3432,8 @@ CELLS[8] = (k, w, h, u) => {
   }
 };
 
+// @element 10
+// 10 ウェーブテキスト（1文字ずつ、波のように順に上下する）
 CELLS[9] = (k, w, h, u) => {
   stage(k);
   const f = `800 70px ${DISP}`, cs = chars(k, 'WAVE TEXT', f, 4), Y = h / 2 + 2, ph = 2 * Math.PI * 3 * u / CYC;
@@ -3105,6 +3445,9 @@ CELLS[9] = (k, w, h, u) => {
   });
 };
 
+// @element 11
+// 11 テキストオンパス（文字列が、波打つ線に沿って流れていく）
+const TOP = (() => { const pts = []; for (let x = -70; x <= CW + 70; x += 4) pts.push([x, 118 + 42 * Math.sin(x * 2 * Math.PI / 330 + 0.6)]); return { pts, cum: pathLen(pts) }; })();
 CELLS[10] = (k, w, h, u) => {
   stage(k);
   k.save(); k.setLineDash([14, 10]); k.strokeStyle = C.navy3; k.lineWidth = 5; k.lineCap = 'round'; k.beginPath(); TOP.pts.forEach((p, i) => i ? k.lineTo(p[0], p[1] + 6) : k.moveTo(p[0], p[1] + 6)); k.stroke(); k.restore();
@@ -3121,6 +3464,8 @@ CELLS[10] = (k, w, h, u) => {
   }
 };
 
+// @element 12
+// 12 可変フォントアニメーション（同じ単語の太さが、細→極太→細となめらかに変わる）
 CELLS[11] = (k, w, h, u) => {
   stage(k);
   const v = 0.5 - 0.5 * Math.cos(2 * Math.PI * 2 * u / CYC), wt = Math.round(100 + 800 * v);
@@ -3134,6 +3479,20 @@ CELLS[11] = (k, w, h, u) => {
   txt(k, String(wt), kx, y - 30, `800 24px ${DISP}`, C.yel, 'center', 'middle');
 };
 
+// @element 13
+// 13 テキストマスク（太い文字の形にくり抜いて、その中だけに動く景色が見える）
+const G0 = mkCanvas(CW, CH), GK0 = G0.getContext('2d', { willReadFrequently: true });
+function seaPattern(g, w, h, u) {
+  g.fillStyle = C.coral; g.fillRect(0, 0, w, h);
+  g.fillStyle = C.yel; g.beginPath(); g.arc(w * 0.6, 116 + 6 * Math.sin(2 * Math.PI * u / CYC), 60, 0, 7); g.fill();
+  g.fillStyle = C.blue; g.fillRect(0, 116, w, h - 116);
+  const off = (u / CYC) * 240; g.strokeStyle = '#fff'; g.lineWidth = 7; g.lineCap = 'round';
+  for (let j = 0; j < 4; j++) { const y = 128 + j * 22, d = j % 2 ? -1 : 1; g.beginPath(); for (let x = -20; x <= w + 20; x += 6) { const yy = y + 5 * Math.sin((x + off * d + j * 40) * 2 * Math.PI / 120); x === -20 ? g.moveTo(x, yy) : g.lineTo(x, yy); } g.stroke(); }
+  const bx = mod(u / CYC * (w + 160), w + 160) - 80;
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(bx, 46); g.lineTo(bx, 100); g.lineTo(bx + 40, 100); g.closePath(); g.fill();
+  g.fillStyle = C.navy; g.beginPath(); g.moveTo(bx - 42, 104); g.lineTo(bx + 52, 104); g.lineTo(bx + 38, 122); g.lineTo(bx - 30, 122); g.closePath(); g.fill();
+  g.fillStyle = '#fff';[[60, 40], [320, 30], [470, 56]].forEach(([x, y]) => { const xx = mod(x + u / CYC * 60, w + 80) - 40; g.beginPath(); g.ellipse(xx, y, 30, 11, 0, 0, 7); g.fill(); });
+}
 CELLS[12] = (k, w, h, u) => {
   stage(k);
   let fs = 172; while (fs > 90 && tw(k, 'OCEAN', `900 ${fs}px system-ui`, '2px') > 500) fs -= 2;
@@ -3149,6 +3508,8 @@ CELLS[12] = (k, w, h, u) => {
   k.strokeStyle = '#fff'; k.lineWidth = 4; k.strokeText('OCEAN', w / 2, Y); k.letterSpacing = '0px';
 };
 
+// @element 14
+// 14 リピーター（1つの図形が複製されて円に並び、少しずつずれながら回る）
 CELLS[13] = (k, w, h, u) => {
   u = snapU(u);
   stage(k);
@@ -3166,6 +3527,9 @@ CELLS[13] = (k, w, h, u) => {
   txt(k, '×' + Math.round(cnt), w - 34, 46, `800 40px ${DISP}`, C.yel, 'right', 'middle');
 };
 
+// @element 15
+// 15 カレイドスコープ（万華鏡のように、8分割の対称な模様が回りながら広がる）
+const KAL = (() => { const R = rand(1515), a = []; for (let i = 0; i < 13; i++) a.push({ r0: R() * 300, th: 0.06 + R() * 0.66, kind: i % 3, col: PAL[i % 4], sz: 0.7 + R() * 0.7, ph: R() * 6 }); return a; })();
 CELLS[14] = (k, w, h, u) => {
   stage(k);
   const X = w / 2, Y = h / 2, RM = 300, rot = (Math.PI / 2) * u / CYC, W8 = Math.PI / 4;
@@ -3187,6 +3551,27 @@ CELLS[14] = (k, w, h, u) => {
   k.fillStyle = '#fff'; star(k, X, Y, 20 + 4 * Math.sin(2 * Math.PI * 2 * u / CYC), rot, 0.5, 8); k.fill();
 };
 
+// @element 16
+// 16 ラインボイル（手描き風の線の絵が、数コマごとに小刻みに揺らぐ。絵は動かない）
+function densify(pts, closed, step) { const out = [], n = pts.length, m = closed ? n : n - 1; for (let i = 0; i < m; i++) { const a = pts[i], b = pts[(i + 1) % n], d = Math.hypot(b[0] - a[0], b[1] - a[1]), c = Math.max(1, Math.round(d / step)); for (let j = 0; j < c; j++) out.push([lerp(a[0], b[0], j / c), lerp(a[1], b[1], j / c)]); } if (!closed) out.push(pts[n - 1]); return out; }
+const LB = (() => {
+  const st = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 30 : 70, a = -Math.PI / 2 + i * Math.PI / 5; st.push([150 + Math.cos(a) * r, 112 + Math.sin(a) * r]); }
+  const CIR = [[318, 132, 26], [354, 104, 36], [408, 94, 42], [456, 122, 30]], O = [388, 130], cl = [];
+  for (let i = 0; i < 96; i++) {
+    const a = i / 96 * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a); let tm = 0;
+    const tx = dx > 0 ? (470 - O[0]) / dx : dx < 0 ? (310 - O[0]) / dx : 1e9, ty = dy > 0 ? (150 - O[1]) / dy : dy < 0 ? (118 - O[1]) / dy : 1e9; tm = Math.min(tx, ty);
+    for (const [ccx, ccy, r] of CIR) { const ox = O[0] - ccx, oy = O[1] - ccy, b = ox * dx + oy * dy, c2 = ox * ox + oy * oy - r * r, D = b * b - c2; if (D >= 0) { const t = -b + Math.sqrt(D); if (t > tm) tm = t; } }
+    cl.push([O[0] + dx * tm, O[1] + dy * tm]);
+  }
+  return [
+    { pts: densify(st, true, 13), col: C.yel, closed: true, w: 8 },
+    { pts: cl, col: '#fff', closed: true, w: 8 },
+    { pts: densify([[248, 44], [266, 62]], false, 6), col: C.mint, closed: false, w: 7 },
+    { pts: densify([[254, 104], [280, 104]], false, 6), col: C.mint, closed: false, w: 7 },
+    { pts: densify([[60, 34], [74, 52]], false, 6), col: C.mint, closed: false, w: 7 },
+    { pts: densify([[318, 178], [460, 178]], false, 10), col: C.dim, closed: false, w: 6 },
+  ];
+})();
 CELLS[15] = (k, w, h, u) => {
   u = snapU(u);
   stage(k);
@@ -3202,6 +3587,9 @@ CELLS[15] = (k, w, h, u) => {
   });
 };
 
+// @element 17
+// 17 プッシュ（次の画面が横から入ってきて、前の画面を一緒に押し出す）
+const SC17 = [scSea, scMtn];
 CELLS[16] = abCell((k, w, h, u, a, b) => {
   const p = eIO(P(u, TA - 0.05, TB + 0.1)), dir = a === 0 ? -1 : 1;
   if (p <= 0) return SC17[a](k, w, h);
@@ -3212,6 +3600,8 @@ CELLS[16] = abCell((k, w, h, u, a, b) => {
   k.fillStyle = C.navy; k.fillRect(ex - 3, 0, 6, h);
 });
 
+// @element 18
+// 18 ブラインド（細い帯ごとのすき間がだんだん広がって、次の画面が開く）
 CELLS[17] = abCell((k, w, h, u, a, b) => {
   const p = eIOs(P(u, TA - 0.1, TB + 0.15)), N = 7, sh = h / N, S = [scrA, scrB];
   S[a](k, w, h);
@@ -3219,6 +3609,17 @@ CELLS[17] = abCell((k, w, h, u, a, b) => {
   k.save(); k.beginPath(); for (let i = 0; i < N; i++) k.rect(0, i * sh, w, sh * p + (p > 0.999 ? 1 : 0)); k.clip(); S[b](k, w, h); k.restore();
 });
 
+// @element 19
+// 19 キューブ（立方体が回るように、前の面が奥へ倒れて次の面が現れる）
+const CFW = 250, CFH = 146, CF = [mkCanvas(CFW, CFH), mkCanvas(CFW, CFH)];
+function cubeFace(i) {
+  const g = CF[i].getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, CFW, CFH);
+  g.fillStyle = i ? C.mint : C.coral; g.fillRect(0, 0, CFW, CFH);
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 4; g.strokeRect(12, 12, CFW - 24, CFH - 24);
+  txt(g, i ? 'B' : 'A', 78, CFH / 2 + 4, `800 104px ${DISP}`, i ? C.navy : '#fff', 'center', 'middle');
+  g.fillStyle = i ? C.navy : '#fff'; g.globalAlpha = 0.8; rr(g, 140, 46, 78, 14, 7); g.fill(); g.globalAlpha = 0.45; rr(g, 140, 72, 60, 12, 6); g.fill(); rr(g, 140, 94, 70, 12, 6); g.fill(); g.globalAlpha = 1;
+  return CF[i];
+}
 CELLS[18] = abCell((k, w, h, u, a, b) => {
   stage(k);
   const phi = (Math.PI / 2) * eIO(P(u, TA - 0.05, TB + 0.1)), c = Math.cos(phi), s = Math.sin(phi), HW = CFW / 2, D = 820, X = w / 2, Y = h / 2 - 4;
@@ -3240,6 +3641,17 @@ CELLS[18] = abCell((k, w, h, u, a, b) => {
   face(cubeFace(b), FR, BR, 0.55 * c);
 });
 
+// @element 20
+// 20 ページめくり（角から紙がめくれて裏返り、下から次のページが現れる）
+function paper(k, w, h, i) {
+  k.fillStyle = i ? C.cream : '#FFFFFF'; k.fillRect(0, 0, w, h);
+  txt(k, i ? 'PAGE 2' : 'PAGE 1', 30, 58, `800 46px ${DISP}`, C.navy, 'left', 'middle', '1px');
+  k.fillStyle = i ? '#EBD9B4' : '#D7DCEA';[[96, 230], [122, 250], [148, 200], [174, 236]].forEach(([y, ww]) => { rr(k, 30, y, ww, 12, 6); k.fill(); });
+  k.fillStyle = i ? C.mint : C.coral; rr(k, 310, 26, 200, 156, 14); k.fill();
+  k.fillStyle = '#fff'; k.beginPath(); k.arc(462, 66, 18, 0, 7); k.fill();
+  k.beginPath(); k.moveTo(326, 168); k.lineTo(390, 92); k.lineTo(440, 150); k.lineTo(462, 126); k.lineTo(496, 168); k.closePath(); k.fill();
+}
+function clipHalf(poly, d, s0, keepLess) { const out = [], f = p => (p[0] - CW) * d[0] + (p[1] - CH) * d[1] - s0; for (let i = 0; i < poly.length; i++) { const A = poly[i], B = poly[(i + 1) % poly.length], fa = f(A), fb = f(B), ia = keepLess ? fa <= 0 : fa >= 0, ib = keepLess ? fb <= 0 : fb >= 0; if (ia) out.push(A); if (ia !== ib) { const t = fa / (fa - fb); out.push([lerp(A[0], B[0], t), lerp(A[1], B[1], t)]); } } return out; }
 CELLS[19] = abCell((k, w, h, u, a, b) => {
   const dl = Math.hypot(1, 0.42), d = [-1 / dl, -0.42 / dl], sM = 600 * eIOs(P(u, TA - 0.15, TB + 0.25));
   paper(k, w, h, b);
@@ -3258,6 +3670,10 @@ CELLS[19] = abCell((k, w, h, u, a, b) => {
   }
 });
 
+// @element 21
+// 21 ピクセレート（画面がだんだん粗いモザイクになり、いちばん粗いところで切り替わって細かく戻る）
+const SMC = mkCanvas(CW, CH), SMK = SMC.getContext('2d');
+const BLV = [1, 2, 3, 4, 6, 8, 11, 15, 20, 27, 36];
 CELLS[20] = abCell((k, w, h, u, a, b) => {
   const S = [scField, scCity], p = P(u, TA - 0.3, TB + 0.4), tri = 1 - Math.abs(2 * p - 1), bs = BLV[Math.round(tri * (BLV.length - 1))];
   const scr = p < 0.5 ? a : b;
@@ -3268,6 +3684,21 @@ CELLS[20] = abCell((k, w, h, u, a, b) => {
   k.imageSmoothingEnabled = false; k.drawImage(SMC, 0, 0, sw, sh, 0, 0, sw * bs, sh * bs); k.imageSmoothingEnabled = true;
 });
 
+// @element 22
+// 22 ガラス割れ（画面がガラスのようにひび割れ、破片が飛び散って次の画面が現れる）
+const SHARDS = (() => {
+  const R = rand(2222), I = [304, 92], NA = 13, RAD = [0, 40, 98, 175, 360], V = [];
+  const angs = []; for (let i = 0; i < NA; i++) angs.push((i + (R() - 0.5) * 0.6) / NA * Math.PI * 2);
+  for (let r = 0; r < RAD.length; r++) { V.push([]); for (let i = 0; i < NA; i++) { const rr_ = r ? RAD[r] * (0.85 + R() * 0.3) : 0, a = angs[i] + (r ? (R() - 0.5) * 0.12 : 0); V[r].push([I[0] + Math.cos(a) * rr_, I[1] + Math.sin(a) * rr_]); } }
+  const sh = [];
+  for (let r = 0; r < RAD.length - 1; r++) for (let i = 0; i < NA; i++) {
+    const j = (i + 1) % NA, poly = r ? [V[r][i], V[r][j], V[r + 1][j], V[r + 1][i]] : [I, V[1][j], V[1][i]];
+    const cxp = poly.reduce((s, p) => s + p[0], 0) / poly.length, cyp = poly.reduce((s, p) => s + p[1], 0) / poly.length;
+    const dx = cxp - I[0], dy = cyp - I[1], dd = Math.hypot(dx, dy) || 1, sp = 220 + R() * 260;
+    sh.push({ poly, c: [cxp, cyp], vx: dx / dd * sp, vy: dy / dd * sp * 0.7 - 120 * R(), spin: (R() - 0.5) * 8, dl: r * 0.035 + R() * 0.03 });
+  }
+  return { I, V, RAD, NA, sh };
+})();
 CELLS[21] = abCell((k, w, h, u, a, b) => {
   const S = [scMtn, scrA], crack = eOut(P(u, TA - 0.2, TA + 0.15)) * 420, tb = TA + 0.32;
   if (u < tb) {
@@ -3294,6 +3725,15 @@ CELLS[21] = abCell((k, w, h, u, a, b) => {
   }
 });
 
+// @element 23
+// 23 分解図（スマホの部品が層ごとにばらけて中の構造を見せ、また組み上がる）
+const XL = [
+  { name: '背面', o: [-27, -50, 54, 100, 10], side: '#B8483D', draw: g => { g.fillStyle = C.coral; rr(g, -27, -50, 54, 100, 10); g.fill(); g.fillStyle = C.navy; g.beginPath(); g.arc(-12, -34, 7, 0, 7); g.fill(); g.beginPath(); g.arc(2, -34, 5, 0, 7); g.fill(); } },
+  { name: '電池', o: [-21, -40, 42, 68, 6], side: '#17946F', draw: g => { g.fillStyle = C.mint; rr(g, -21, -40, 42, 68, 6); g.fill(); g.fillStyle = '#fff'; g.fillRect(-3, -18, 6, 20); g.fillRect(-10, -11, 20, 6); } },
+  { name: '基板', o: [-25, -48, 50, 96, 6], side: '#2550B5', draw: g => { g.fillStyle = C.blue; rr(g, -25, -48, 50, 96, 6); g.fill(); g.fillStyle = C.yel; g.fillRect(-16, -38, 16, 14); g.fillRect(4, -30, 12, 10); g.fillRect(-14, 8, 26, 14); g.fillStyle = C.mint; g.fillRect(-18, -14, 34, 3); g.fillRect(-4, 26, 3, 16); } },
+  { name: '画面', o: [-27, -50, 54, 100, 10], side: '#AEB8D4', draw: g => { g.fillStyle = '#fff'; rr(g, -27, -50, 54, 100, 10); g.fill(); g.fillStyle = C.navy2; rr(g, -22, -44, 44, 88, 6); g.fill(); for (let i = 0; i < 6; i++) { g.fillStyle = PAL[i % 4]; rr(g, -16 + (i % 2) * 18, -36 + Math.floor(i / 2) * 18, 13, 13, 3); g.fill(); } } },
+];
+const ISO = (px, py) => [(px - py) * 0.866, (px + py) * 0.5];
 CELLS[22] = (k, w, h, u) => {
   u = snapU(u);
   stage(k);
@@ -3317,6 +3757,8 @@ CELLS[22] = (k, w, h, u) => {
   });
 };
 
+// @element 24
+// 24 スプリットスクリーン（1枚の画面が2つ、3つに分かれて、別々の場面が同時に動く）
 CELLS[23] = (k, w, h, u) => {
   u = snapU(u);
   const s2 = eIO(P(u, 0.45, 0.95)), s3 = eIO(P(u, 1.4, 1.9)), m = eIO(P(u, 3.75, 4.4));
@@ -3482,6 +3924,8 @@ function lastSwitch(on, u) { const s = on(u); for (let i = 0, t = u; i < 600; i+
 const GREEN = '#1E9E5A', RED = '#E5383B', HEART = '#F23D5C';
 const CELLS = [];
 
+// @element 01
+// 01 タイムラインアニメーション（スクロールに合わせて年表の線が上から伸び、線が届いた年が順に現れる）
 CELLS[0] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3511,6 +3955,8 @@ CELLS[0] = (k, w, h, u) => {
   });
 };
 
+// @element 02
+// 02 スクロールテキストリビール（薄い見出しの文字が、スクロールに合わせて左から1文字ずつ濃くなる）
 CELLS[1] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3535,6 +3981,8 @@ CELLS[1] = (k, w, h, u) => {
   });
 };
 
+// @element 03
+// 03 スタッキングカード（スクロールすると、次のカードが下から来て前のカードに少しずらして重なる）
 CELLS[2] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3559,6 +4007,8 @@ CELLS[2] = (k, w, h, u) => {
   });
 };
 
+// @element 04
+// 04 背景色の切り替え（スクロールでセクションが変わるたび、ページ全体の背景色がなめらかに変わる）
 CELLS[3] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3590,6 +4040,8 @@ CELLS[3] = (k, w, h, u) => {
   });
 };
 
+// @element 05
+// 05 隠れるヘッダー（下へスクロールするとヘッダーが上へ引っ込み、上へ戻すとすっと出てくる）
 CELLS[4] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3612,6 +4064,8 @@ CELLS[4] = (k, w, h, u) => {
   });
 };
 
+// @element 06
+// 06 スクロールスパイ（左の目次のうち、いま読んでいる見出しの項目が光る）
 CELLS[5] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3638,6 +4092,8 @@ CELLS[5] = (k, w, h, u) => {
   });
 };
 
+// @element 07
+// 07 トップへ戻るボタン（下までスクロールすると右下に丸いボタンが出て、押すと一気に先頭へ戻る）
 CELLS[6] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3666,6 +4122,8 @@ CELLS[6] = (k, w, h, u) => {
   });
 };
 
+// @element 08
+// 08 スクロールで拡大（スクロールに合わせて、小さな写真が窓いっぱいまで広がる）
 CELLS[7] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3684,6 +4142,12 @@ CELLS[7] = (k, w, h, u) => {
   });
 };
 
+// @element 09
+// 09 3Dチルト（カーソルの動きに合わせて、カードが奥行きをもって傾く）
+// カードの面（TC）と縦に傾けた面（TD）を描く下書き用の canvas。拡大して描くときは、その倍率ぶん細かく描く
+const TC = document.createElement('canvas'); TC.width = 220; TC.height = 132; const TCK = TC.getContext('2d');
+const TD = document.createElement('canvas'); TD.width = 300; TD.height = 190; const TDK = TD.getContext('2d');
+const TDW = 300, TDH = 190;
 CELLS[8] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3730,6 +4194,8 @@ CELLS[8] = (k, w, h, u) => {
   });
 };
 
+// @element 10
+// 10 スポットライトホバー（暗いカードの上で、カーソルの周りだけが丸く明るく光る）
 CELLS[9] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3755,6 +4221,17 @@ CELLS[9] = (k, w, h, u) => {
   });
 };
 
+// @element 11
+// 11 ホバーで画像切り替え（商品カードにカーソルを乗せると、写真が別の角度＝後ろ姿に切り替わる）
+function tee(k, x, y, s, col, back) {
+  k.save(); k.translate(x, y); k.scale(s, s);
+  k.fillStyle = col; k.beginPath();
+  k.moveTo(-0.36, -0.5); k.quadraticCurveTo(0, back ? -0.44 : -0.3, 0.36, -0.5);
+  [[0.66, -0.3], [0.52, -0.08], [0.38, -0.18], [0.38, 0.56], [-0.38, 0.56], [-0.38, -0.18], [-0.52, -0.08], [-0.66, -0.3]].forEach(([a, b]) => k.lineTo(a, b));
+  k.closePath(); k.fill();
+  k.strokeStyle = 'rgba(28,35,51,.18)'; k.lineWidth = 0.025; k.beginPath(); k.moveTo(-0.36, -0.5); k.quadraticCurveTo(0, back ? -0.44 : -0.3, 0.36, -0.5); k.stroke();
+  k.restore();
+}
 CELLS[10] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3782,6 +4259,8 @@ CELLS[10] = (k, w, h, u) => {
   });
 };
 
+// @element 12
+// 12 テキストロール（メニューの文字にカーソルを乗せると、文字が上に回って同じ文字が下から出てくる）
 CELLS[11] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3812,6 +4291,8 @@ CELLS[11] = (k, w, h, u) => {
   });
 };
 
+// @element 13
+// 13 ホバーで画像プレビュー（文字だけのリストの行にカーソルを乗せると、その行の写真がカーソルの横に出る）
 CELLS[12] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3840,6 +4321,8 @@ CELLS[12] = (k, w, h, u) => {
   });
 };
 
+// @element 14
+// 14 フローティングラベル（入力欄の中のラベルが、入力を始めると小さくなって欄の上へ移る）
 CELLS[13] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3866,6 +4349,8 @@ CELLS[13] = (k, w, h, u) => {
   });
 };
 
+// @element 15
+// 15 インラインバリデーション（打っている途中は赤で「形式が正しくありません」、正しく打ち終わると緑のチェックとOK）
 CELLS[14] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3903,6 +4388,8 @@ CELLS[14] = (k, w, h, u) => {
   });
 };
 
+// @element 16
+// 16 ローディングボタン（押すと丸い読み込み表示に縮んで回り、チェック付きの「完了」に変わる）
 CELLS[15] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3933,6 +4420,8 @@ CELLS[15] = (k, w, h, u) => {
   });
 };
 
+// @element 17
+// 17 ビュートランジション（一覧の写真を押すと、その写真がそのまま大きくなって詳細ページの上部になる）
 CELLS[16] = (k, w, h, u) => {
   u = snapU(u);
   const e = u < 2.0 ? eIO(P(u, 0.85, 1.45)) : 1 - eIO(P(u, 3.15, 3.75));
@@ -3960,6 +4449,8 @@ CELLS[16] = (k, w, h, u) => {
   });
 };
 
+// @element 18
+// 18 ライトボックス（サムネを押すと周りが暗くなり、その上に写真が大きく表示される）
 CELLS[17] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -3989,6 +4480,8 @@ CELLS[17] = (k, w, h, u) => {
   });
 };
 
+// @element 19
+// 19 ホットスポット（製品写真の上で点が脈打ち、押すと説明の吹き出しが出る）
 CELLS[18] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -4029,6 +4522,9 @@ CELLS[18] = (k, w, h, u) => {
   });
 };
 
+// @element 20
+// 20 カウントダウンタイマー（「キャンペーン終了まで」の 時:分:秒 が1秒ごとに入れ替わって減っていく）
+// このカードだけ1回の動きが9.4秒（パックの周期と同じ）。tp（0〜9.4秒）で描く。1秒ごとに9回減り、途中で分が1回繰り下がる
 CELLS[19] = (k, w, h, u) => {
   const tp = mod(Math.round(u * 1e6) / 1e6, LOOP);
   frame(k);
@@ -4065,6 +4561,8 @@ CELLS[19] = (k, w, h, u) => {
   });
 };
 
+// @element 21
+// 21 シェイプディバイダー（セクションの境目の波の形が、ゆっくりゆれ続ける）
 CELLS[20] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -4081,6 +4579,8 @@ CELLS[20] = (k, w, h, u) => {
   });
 };
 
+// @element 22
+// 22 いいねアニメーション（ハートを押すと赤く塗られてポンと弾み、小さな粒が散る。数字が1増える）
 CELLS[21] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -4121,6 +4621,8 @@ CELLS[21] = (k, w, h, u) => {
   });
 };
 
+// @element 23
+// 23 スクロールダウンの合図（ファーストビューの下で「SCROLL」とマウスの形の中の点が、下へ促す動きをくり返す）
 CELLS[22] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -4141,6 +4643,9 @@ CELLS[22] = (k, w, h, u) => {
   });
 };
 
+// @element 24
+// 24 背景動画（ファーストビューの背景で雲と波が流れ続け、その上に見出しとボタンが乗っている）
+function cloud(k, x, y, s, a) { k.fillStyle = `rgba(255,255,255,${a})`; k.beginPath(); k.ellipse(x, y, 30 * s, 10 * s, 0, 0, 7); k.ellipse(x - 12 * s, y - 6 * s, 14 * s, 11 * s, 0, 0, 7); k.ellipse(x + 8 * s, y - 10 * s, 17 * s, 14 * s, 0, 0, 7); k.fill(); }
 CELLS[23] = (k, w, h, u) => {
   u = snapU(u);
   frame(k);
@@ -4408,12 +4913,19 @@ function abCell(trans, hudFn) {
 function jumpY(q) { return q <= 0 || q >= 1 ? 0 : 4 * q * (1 - q) * 1.1; }
 function leaves(u, speed) { const ex = []; for (let i = 0; i < 9; i++) { const ph = mod(u * speed / 4.7 + i / 9, 1); ex.push([-3 + i * 0.75 + Math.sin(i * 3) * 0.3, 3.4 - ph * 3.4, 6 + (i % 3), (kk) => { kk.fillStyle = i % 2 ? C.blueM : C.g3; kk.save(); kk.rotate(ph * 6 + i); kk.beginPath(); kk.ellipse(0, 0, 0.09, 0.045, 0, 0, 7); kk.fill(); kk.restore(); }]); } return ex; }
 
+// @element 01
+// 01 ペデスタル: カメラごと真上へ平行移動。向き（ピッチ）は変えないので地平線は画面の中央のまま（#031 クレーンアップとの違い）
 CELLS[0] = shot(camCell((k, w, h, p) => world(k, w, h, cam({ y: lerp(1.0, 3.2, p) }), { person: { z: 7 }, tower: [3.5, 26], buildings: true }),
   p => `↕ ${lerp(1.0, 3.2, p).toFixed(1)}m`));
 
+// @element 02
+// 02 バレルロール: レンズの軸（画面の中央）でカメラを1回転
 CELLS[1] = shot(camCell((k, w, h, p) => world(k, w, h, cam({ roll: p * Math.PI * 2 }), { person: { z: 7 } }),
   p => `↻ ${Math.round(p * 360)}°`, 0.5, 3.6));
 
+// @element 03
+// 03 ハイパーラプス: 街路を前へ進みながらのタイムラプス（太陽・雲・人影が早送り）。#039 タイムラプスはカメラが動かない
+const HL_BLD = [[-7.5, 4, 9, 5], [7.5, 3.4, 12, 9], [-7.5, 3.6, 14, 13], [7.5, 4, 8, 18], [-7.5, 3.2, 11, 22], [7.5, 3.6, 15, 27], [-7.5, 4, 9, 31], [7.5, 3.2, 12, 36], [-7.5, 3.6, 13, 40], [7.5, 4, 10, 45], [-7.5, 3.4, 16, 50], [7.5, 3.6, 9, 55]];
 CELLS[2] = shot(camCell((k, w, h, p) => {
   const z = lerp(0, 22, p), a = lerp(-1.25, 1.25, p);
   const clouds = [[-20 + mod(p * 140, 80) - 10, 18, z + 90, 2.2], [-50 + mod(p * 140 + 40, 80), 24, z + 120, 3], [-10 + mod(p * 140 + 20, 80) - 30, 13, z + 70, 1.6]];
@@ -4428,6 +4940,8 @@ CELLS[2] = shot(camCell((k, w, h, p) => {
   });
 }, p => { const m = Math.round(lerp(6 * 60, 18 * 60, p) / 10) * 10; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')} · ${Math.round(lerp(0, 22, p))}m`; }, 0.4, 4.1));
 
+// @element 04
+// 04 長回し: 歩く人物をカットなしで追い続ける1ショット。画面下の帯は1本のまま（#041 ジャンプカットのように割れない）
 CELLS[3] = shot((k, w, h, u) => {
   const uu = Math.min(u, CYC - RESET);
   const draw = (kk, t) => {
@@ -4441,6 +4955,8 @@ CELLS[3] = shot((k, w, h, u) => {
   return `NO CUT ${(r > .5 ? 0 : uu).toFixed(1)}s`;
 });
 
+// @element 05
+// 05 ステディカム: 低い周波数の小さなうねりだけで、なめらかに前進しながら人物を追う（#034 手持ちの細かい揺れとの違い）
 CELLS[4] = shot((k, w, h, u) => {
   const v = 8 / CYC, z = u * v, T = u * 2 * Math.PI / CYC;   // 1周で8m進む＝格子（2m）と木（8m）の並びが継ぎ目なく戻る
   const c = cam({ z, y: 1.45 + 0.035 * Math.sin(T * 2), x: 0.05 * Math.sin(T), yaw: 0.012 * Math.sin(T + 1), roll: 0.006 * Math.sin(T * 2 + 0.5), pitch: -0.02 });
@@ -4450,12 +4966,16 @@ CELLS[4] = shot((k, w, h, u) => {
   return 'STEADICAM';
 });
 
+// @element 06
+// 06 フォローショット: 蛇行して歩く人物の後ろを、少し遅れて同じ道筋でついていく（#029 トラッキングは真横に並ぶ）
 CELLS[5] = shot(camCell((k, w, h, p) => {
   const path = s => [1.8 * Math.sin(s * 2.2), 4 + s * 9];
   const [px, pz] = path(p), [cx, cz] = path(p - 0.4);
   world(k, w, h, cam({ x: cx, z: cz, y: 1.5, yaw: Math.atan2(px - cx, pz - cz) }), { person: { x: px, z: pz, walk: p * 30 }, fg: [[-2.4, 7], [2.6, 9.5, 'rock'], [-1.5, 12]] });
 }, p => `FOLLOW ${Math.hypot(1.8 * Math.sin(p * 2.2) - 1.8 * Math.sin((p - 0.4) * 2.2), 3.6).toFixed(1)}m`, 0.3, 4.2));
 
+// @element 07
+// 07 ロックオフ: 三脚で固定したカメラの前を人物が横切り、奥を車が通る。カメラは1pxも動かない（#040 フリーズフレームは映像が止まる）
 CELLS[6] = shot((k, w, h, u) => {
   const q = u / CYC;
   world(k, w, h, cam({ y: 1.4 }), {
@@ -4470,6 +4990,8 @@ CELLS[6] = shot((k, w, h, u) => {
   return 'LOCKED';
 });
 
+// @element 08
+// 08 フライスルー: 壁の窓へ向かって飛び、通り抜けて向こうの場所へ出る（#035 FPV は木の間を抜けていく）
 CELLS[7] = shot(camCell((k, w, h, p) => {
   const z = lerp(0, 12.5, p), WZ = 8;
   world(k, w, h, cam({ z, y: 1.3 }), {
@@ -4482,12 +5004,18 @@ CELLS[7] = shot(camCell((k, w, h, p) => {
   });
 }, p => { const d = 8 - lerp(0, 12.5, p); return d > 0 ? `窓まで ${d.toFixed(1)}m` : '通過'; }, 0.5, 3.6));
 
+// @element 09
+// 09 ローアングル: カメラを地面近くに下げ、見上げる。人物が大きく、建物が高く見える
 CELLS[8] = shot(camCell((k, w, h, p) => world(k, w, h, cam({ y: lerp(1.5, 0.35, p), pitch: lerp(0, 0.32, p) }), { person: { z: 4.5 }, tower: [-3, 22] }),
   p => `↗ ${Math.round(lerp(0, 0.32, p) * 57.3)}° · ${lerp(1.5, 0.35, p).toFixed(1)}m`, 0.6, 2.2));
 
+// @element 10
+// 10 ハイアングル: カメラを高い位置へ上げ、見下ろす。人物が小さく見える（#031 クレーンアップは上がり続けて全体を見せる）
 CELLS[9] = shot(camCell((k, w, h, p) => world(k, w, h, cam({ y: lerp(1.5, 4.5, p), pitch: lerp(0, -0.5, p) }), { person: { z: 5 } }),
   p => `↘ ${Math.round(lerp(0, 0.5, p) * 57.3)}° · ${lerp(1.5, 4.5, p).toFixed(1)}m`, 0.6, 2.2));
 
+// @element 11
+// 11 POVショット: 登場人物の目で見た画。歩く上下動と画面下の両手で一人称だと分かる。前の人物が振り向いて手を振る
 CELLS[10] = shot(camCell((k, w, h, p, u) => {
   const z = lerp(0, 3.2, p), T = u * 2 * Math.PI / CYC;
   const bob = Math.sin(T * 6) * 0.03 * (p > 0 && p < 1 ? 1 : 0);
@@ -4500,6 +5028,8 @@ CELLS[10] = shot(camCell((k, w, h, p, u) => {
   });
 }, p => 'POV', 0.3, 4.2));
 
+// @element 12
+// 12 オーバーザショルダー: 手前の人物の肩と後頭部を画面の端に入れ、肩越しに相手を撮る。手前はぼけ、相手にピント
 CELLS[11] = shot(camCell((k, w, h, p, u) => {
   world(k, w, h, cam({ z: lerp(0, 0.35, p), y: 1.55, yaw: 0.05 }), {
     person: { x: 0.32, z: 3.1, walk: 0.35 * Math.sin(u * 5) }, blurFg: 2.6,
@@ -4507,6 +5037,8 @@ CELLS[11] = shot(camCell((k, w, h, p, u) => {
   });
 }, p => 'OTS'));
 
+// @element 13
+// 13 バーズアイ: 真上（ピッチ -90°）から真下を見る。道・人・車・木がすべて上から見た形になる（10 ハイアングルは斜めから）
 CELLS[12] = shot(camCell((k, w, h, p) => {
   const c = cam({ y: lerp(9, 15, p), pitch: -Math.PI / 2 });
   const ex = [[0, 0, 0, (kk, s) => {   // 地面（格子と道）を1枚のスプライトとして描く
@@ -4523,6 +5055,8 @@ CELLS[12] = shot(camCell((k, w, h, p) => {
   world(k, w, h, c, { grid: false, mountains: false, buildings: false, trees: false, sun: null, extra: ex });
 }, p => `↓ 90° · ${lerp(9, 15, p).toFixed(0)}m`));
 
+// @element 14
+// 14 ディープフォーカス: 手前の花から奥の建物まで、全部に同時にピントが合う（#033 ラックフォーカスは片方ずつ）
 CELLS[13] = shot(camCell((k, w, h, p) => {
   world(k, w, h, cam({ y: 1.1 }), {
     person: { x: 0.9, z: 9 }, blurFg: 5 * (1 - p), blurBg: 6 * (1 - p),
@@ -4535,6 +5069,8 @@ CELLS[13] = shot(camCell((k, w, h, p) => {
   });
 }, p => { const a = lerp(1.8, 16, p); return `f/${a < 10 ? a.toFixed(1) : Math.round(a)}`; }));
 
+// @element 15
+// 15 エスタブリッシングショット: 広角・高い位置から街全体を見せる引きの画。ゆっくり寄りながら場所の表示が出る
 CELLS[14] = shot(camCell((k, w, h, p, u) => {
   const clouds = [[-30, 20, 110, 2.6], [20, 26, 150, 3.2], [60, 17, 95, 2]];
   world(k, w, h, cam({ f: 220, y: 4.5, pitch: -0.06, z: lerp(-5, -2.5, p) }), { city: true, clouds, tower: [16, 36], person: { x: -1, z: 12 } });
@@ -4542,6 +5078,8 @@ CELLS[14] = shot(camCell((k, w, h, p, u) => {
   if (a > 0) { k.save(); k.globalAlpha = a; k.translate(30, h - 52 + (1 - a) * 8); k.fillStyle = 'rgba(255,255,255,.9)'; rr(k, 0, 0, 158, 30, 6); k.fill(); k.fillStyle = C.blue; k.fillRect(0, 0, 4, 30); txt(k, 'EXT. CITY – DAY', 14, 15.5, `600 14px ${MONO}`, C.ink, 'left', 'middle'); k.restore(); }
 }, p => `${mm(220)} WIDE`, 0.3, 4.2));
 
+// @element 16
+// 16 エクストリームクローズアップ: 顔のクローズアップから、目だけが画面を埋めるまで寄る
 CELLS[15] = shot(camCell((k, w, h, p) => {
   const f = 610 * Math.pow(2040 / 610, p);
   world(k, w, h, cam({ f, x: -0.06, y: 1.66 }), {
@@ -4553,6 +5091,9 @@ CELLS[15] = shot(camCell((k, w, h, p) => {
   });
 }, p => `${mm(610 * Math.pow(2040 / 610, p))} ${p > 0.85 ? 'ECU' : 'CU'}`));
 
+// @element 17
+// 17 インサートショット: 同じ場面の細部（手元の時計）を1.3秒だけ差し込み、元の画に戻る
+const INS = [1.6, 2.9];
 CELLS[16] = shot((k, w, h, u) => {
   const ins = u >= INS[0] && u < INS[1];
   if (!ins) world(k, w, h, cam({ y: 1.4 }), { person: { x: -0.6, z: 6, walk: 0 }, fg: [[2.2, 4]], after: (kk, cc) => { const q = proj(cc, -0.35, 1.08, 6); kk.fillStyle = C.ink; kk.beginPath(); kk.arc(q.x, q.y, 1.6 * q.s / 10, 0, 7); kk.fill(); } });
@@ -4570,6 +5111,8 @@ CELLS[16] = shot((k, w, h, u) => {
   return ins ? 'INSERT' : 'SHOT A';
 });
 
+// @element 18
+// 18 モーフカット: 同じ人物の2テイクを、位置と姿勢をなめらかに補間してつなぐ（#041 ジャンプカットは飛ぶ）
 CELLS[17] = shot((k, w, h, u) => {
   const T0 = 2.0, T1 = 2.45, r = P(u, CYC - RESET, CYC);
   const draw = (kk, t) => {
@@ -4586,6 +5129,8 @@ CELLS[17] = shot((k, w, h, u) => {
   return r > .5 || u < T0 ? 'TAKE 1' : u < T1 ? 'MORPH' : 'TAKE 2';
 });
 
+// @element 19
+// 19 フェードアウト: 画面全体が黒へ沈んで終わり、黒から次の場面が明けてくる
 CELLS[18] = shot(abCell((k, w, h, u, A, B) => {
   const out = eIOs(P(u, 1.4, 2.6)), inn = eIOs(P(u, 3.1, 4.3));
   if (u < 2.9) A(k, w, h); else B(k, w, h);
@@ -4593,6 +5138,8 @@ CELLS[18] = shot(abCell((k, w, h, u, A, B) => {
   if (a > 0) { k.fillStyle = `rgba(20,20,24,${a.toFixed(3)})`; k.fillRect(0, 0, w, h); }
 }, u => u < 2.9 ? 'FADE OUT' : 'FADE IN'));
 
+// @element 20
+// 20 アイリスアウト: 人物を中心に丸い窓が閉じて黒になり、次の場面は丸い窓が開いて現れる
 CELLS[19] = shot(abCell((k, w, h, u, A, B) => {
   const out = eIOs(P(u, 1.3, 2.7)), inn = eIOs(P(u, 3.1, 4.4));
   const first = u < 2.9, cur = first ? A : B;
@@ -4607,6 +5154,9 @@ CELLS[19] = shot(abCell((k, w, h, u, A, B) => {
   }
 }, u => u < 2.9 ? 'IRIS OUT' : 'IRIS IN'));
 
+// @element 21
+// 21 カットアウェイ: 話す人物から、別の対象（聞いている客席）へ切り替えて戻る。17 インサートは同じ場面の細部
+const CUT = [1.7, 3.0];
 CELLS[20] = shot((k, w, h, u) => {
   const away = u >= CUT[0] && u < CUT[1];
   if (!away) world(k, w, h, cam({ y: 1.4 }), { person: { x: 0, z: 5.5, walk: 0.45 * Math.sin(u * 6) }, extra: [[0.9, 0, 5.6, (kk) => { kk.fillStyle = C.g3; kk.fillRect(-0.3, 0, 0.6, 1.1); kk.fillRect(-0.4, 1.05, 0.8, 0.1); }]] });
@@ -4619,6 +5169,9 @@ CELLS[20] = shot((k, w, h, u) => {
   return away ? 'CUTAWAY' : 'SHOT A';
 });
 
+// @element 22
+// 22 クロスカッティング: 同時に進む2つの場面（走る人物・走る車）を、だんだん短く交互に見せる
+const XC = [0, 1.1, 2.0, 2.7, 3.3, 3.8, 4.2, 4.5, CYC];
 CELLS[21] = shot((k, w, h, u) => {
   const r = P(u, CYC - 0.3, CYC);
   const runA = (kk, t) => world(kk, w, h, cam({ y: 1.3 }), { person: { x: -0.3, z: lerp(15, 4.5, t / CYC), walk: t * 12 }, fg: [[-2.2, 3.5], [-2.2, 6.5], [-2.2, 9.5], [-2.2, 12.5]] });
@@ -4631,6 +5184,8 @@ CELLS[21] = shot((k, w, h, u) => {
   return r > .5 || isA ? 'SCENE A' : 'SCENE B';
 });
 
+// @element 23
+// 23 バレットタイム: 跳躍の頂点で時間がほぼ止まり、その間にカメラが人物の周りを回り込む（#030 オービットは時間が止まらない）
 CELLS[22] = shot((k, w, h, u, cyc) => {
   const T0 = 1.5, T1 = 3.3, SLOW = 0.1;
   const tj = u < T0 ? u : u < T1 ? T0 + (u - T0) * SLOW : u - (T1 - T0) * (1 - SLOW);   // 実時間→映像時間
@@ -4644,6 +5199,17 @@ CELLS[22] = shot((k, w, h, u, cyc) => {
   return u >= T0 && u < T1 ? `BULLET ×${SLOW.toFixed(1)}` : '×1.0';
 });
 
+// @element 24
+// 24 モンタージュ: 7つの短いカットで30日分の練習を見せる。つなぎは直結、右上に日付
+const MT = [
+  [0.75, 1, (kk, w, h, t) => world(kk, w, h, cam({ x: t * 2.2 - 1, y: 1.3 }), { person: { x: t * 2.2 - 1, z: 6, walk: t * 14 }, fg: [[-3, 4], [-1.4, 4], [0.2, 4], [1.8, 4], [3.4, 4]] })],
+  [0.7, 3, (kk, w, h, t) => world(kk, w, h, cam({ y: 1.3 }), { person: { z: 7, y: jumpY(P(t, 0.05, 0.7)), armUp: true }, buildings: false })],
+  [0.65, 7, (kk, w, h, t) => world(kk, w, h, cam({ y: 1.6, pitch: 0.1 }), { sun: [20, lerp(4, 12, t / 0.65), 170], sunCol: C.blueM, buildings: false, trees: false, clouds: [[-30, 20, 110, 2.6], [40, 26, 150, 3.2]] })],
+  [0.65, 12, (kk, w, h, t) => world(kk, w, h, cam({ y: 0.5, pitch: 0.25 }), { person: { z: 4.5, armUp: true }, tower: [-3, 22] })],
+  [0.65, 20, (kk, w, h, t) => world(kk, w, h, cam({ y: 1.5, f: 420 }), { city: true, mountains: false, person: { z: 7, walk: t * 9, x: -0.5 + t * 0.6 } })],
+  [0.6, 28, (kk, w, h, t) => { const a = lerp(-0.3, 0.3, t / 0.6); world(kk, w, h, cam({ x: Math.sin(a) * 6, z: 9 - Math.cos(a) * 6, yaw: -a, y: 1.7, pitch: -0.07 }), { person: { z: 9, face: a }, ring: [0, 9, 10], trees: false }); }],
+  [0.7, 30, (kk, w, h, t) => world(kk, w, h, cam({ y: 1.4 }), { person: { z: 6, armUp: true }, extra: [[1.4, 0, 6.3, (k2) => { k2.fillStyle = C.g4; k2.fillRect(-0.04, 0, 0.08, 2.6); k2.fillStyle = C.blue; k2.beginPath(); k2.moveTo(0.04, 2.6); k2.lineTo(0.9, 2.3); k2.lineTo(0.04, 2.0); k2.fill(); }]] })],
+];
 CELLS[23] = shot((k, w, h, u) => {
   let i = 0, t0 = 0; while (i < MT.length - 1 && u >= t0 + MT[i][0]) { t0 += MT[i][0]; i++; }
   const r = P(u, CYC - 0.3, CYC);
@@ -4728,52 +5294,100 @@ function gafu(k, w, h, u, no) {
 }
 const CELLS = [];
 
+// @element 01
+// 水彩画: にじみと白い余白が残る淡い絵
 CELLS[0] = (k, w, h, u) => gafu(k, w, h, u, '01');
 
+// @element 02
+// 油絵（厚塗り）: 絵の具を盛った筆跡が残る
 CELLS[1] = (k, w, h, u) => gafu(k, w, h, u, '02');
 
+// @element 03
+// 水墨画: 墨の濃淡とぼかしだけで描く
 CELLS[2] = (k, w, h, u) => gafu(k, w, h, u, '03');
 
+// @element 04
+// 浮世絵: 輪郭線と平らな色の木版画
 CELLS[3] = (k, w, h, u) => gafu(k, w, h, u, '04');
 
+// @element 05
+// 点描: 小さな色の点を並べて描く
 CELLS[4] = (k, w, h, u) => gafu(k, w, h, u, '05');
 
+// @element 06
+// 色鉛筆画: 紙の目に残る細い線の重なり
 CELLS[5] = (k, w, h, u) => gafu(k, w, h, u, '06');
 
+// @element 07
+// リノカット: 彫った版の太い白黒の線
 CELLS[6] = (k, w, h, u) => gafu(k, w, h, u, '07');
 
+// @element 08
+// ステンドグラス: 黒い枠で区切った光る色ガラス（丘の鉛の枠まで写すため、切り出し位置が違う下絵を使う）
 CELLS[7] = (k, w, h, u) => gafu(k, w, h, u, '08');
 
+// @element 09
+// ポップアート: 原色の面と太い黒線、少しの網点
 CELLS[8] = (k, w, h, u) => gafu(k, w, h, u, '09');
 
+// @element 10
+// ネオンサイン: 暗い壁に、光る管で形を描く
 CELLS[9] = (k, w, h, u) => gafu(k, w, h, u, '10');
 
+// @element 11
+// アールデコ: 金と黒、放射する直線と左右対称
 CELLS[10] = (k, w, h, u) => gafu(k, w, h, u, '11');
 
+// @element 12
+// アールヌーボー: 草花の曲線で縁取る装飾
 CELLS[11] = (k, w, h, u) => gafu(k, w, h, u, '12');
 
+// @element 13
+// リソグラフ: 2〜3色のインクがずれて重なる
 CELLS[12] = (k, w, h, u) => gafu(k, w, h, u, '13');
 
+// @element 14
+// 重ね切り絵: 色紙を切って重ね、段差の影で奥行き
 CELLS[13] = (k, w, h, u) => gafu(k, w, h, u, '14');
 
+// @element 15
+// フラットイラスト: 線も影もない平らな塗りだけの絵
 CELLS[14] = (k, w, h, u) => gafu(k, w, h, u, '15');
 
+// @element 16
+// ラインアート: 塗りなしで1色の線だけで描く
 CELLS[15] = (k, w, h, u) => gafu(k, w, h, u, '16');
 
+// @element 17
+// ドット絵（ピクセルアート）: マス目のドットで描くゲーム風
 CELLS[16] = (k, w, h, u) => gafu(k, w, h, u, '17');
 
+// @element 18
+// ボクセルアート: 小さな立方体を積んだ3D
 CELLS[17] = (k, w, h, u) => gafu(k, w, h, u, '18');
 
+// @element 19
+// ローポリ: 三角形の面で組んだ3D
 CELLS[18] = (k, w, h, u) => gafu(k, w, h, u, '19');
 
+// @element 20
+// ペーパークラフト: 紙を折って組み立てた立体
 CELLS[19] = (k, w, h, u) => gafu(k, w, h, u, '20');
 
+// @element 21
+// クレイアニメ風: 粘土で作った指あとの残る立体
 CELLS[20] = (k, w, h, u) => gafu(k, w, h, u, '21');
 
+// @element 22
+// 刺繍: 布に色糸を縫い込んで描く
 CELLS[21] = (k, w, h, u) => gafu(k, w, h, u, '22');
 
+// @element 23
+// シンセウェイヴ: 80年代風のネオンの格子と縞の夕日（地面の格子を写すため、切り出し位置が違う下絵を使う）
 CELLS[22] = (k, w, h, u) => gafu(k, w, h, u, '23');
 
+// @element 24
+// ブループリント（設計図風）: 青地に白い線の図面
 CELLS[23] = (k, w, h, u) => gafu(k, w, h, u, '24');
 
 return CELLS;
@@ -4885,52 +5499,867 @@ function arrowTo(k, x, y, dx, dy, s, col) {                       // filled arro
   k.closePath(); k.fill();
 }
 
+// @element 01
+// 01 ベン図: two circles slide in from the sides and overlap; only the shared part turns blue
+function venn(k, w, h, u) {
+  bg(k, w, h);
+  const app = easeOut(P(u, 0.3, 0.7)), m = easeInOut(P(u, 0.5, 1.6));
+  if (app <= 0) return;
+  const r = 78, cy = h / 2, d = lerp(150, 44, m), ax = w / 2 - d, bx = w / 2 + d;
+  k.save(); k.globalAlpha = fade(u) * app;
+  k.fillStyle = C.blueL; k.beginPath(); k.arc(ax, cy, r, 0, TAU); k.fill();
+  k.fillStyle = C.g2; k.beginPath(); k.arc(bx, cy, r, 0, TAU); k.fill();
+  // shared part: B inside A
+  k.save(); k.beginPath(); k.arc(ax, cy, r, 0, TAU); k.clip();
+  k.fillStyle = C.blue; k.beginPath(); k.arc(bx, cy, r, 0, TAU); k.fill(); k.restore();
+  pen(k, C.blueM, 3); k.beginPath(); k.arc(ax, cy, r, 0, TAU); k.stroke();
+  pen(k, C.g4, 3); k.beginPath(); k.arc(bx, cy, r, 0, TAU); k.stroke();
+  txt(k, 'A', ax - 38, cy + 1, `600 26px ${FONT}`, C.blue, 'center', 'middle');
+  txt(k, 'B', bx + 38, cy + 1, `600 26px ${FONT}`, C.mark, 'center', 'middle');
+  k.restore();
+}
 CELLS[0] = venn;
 
+// @element 02
+// 02 4象限マトリクス: two axes cross in the middle, four areas appear, items are placed; top-right is the target
+const MDOTS = [[0.55, -0.55, 1], [0.25, -0.3, 0], [-0.5, -0.45, 0], [-0.3, 0.5, 0], [-0.62, 0.22, 0], [0.45, 0.4, 0], [0.7, 0.62, 0]];
+function matrix(k, w, h, u) {
+  bg(k, w, h);
+  k.globalAlpha = fade(u);
+  const cx = w / 2, cy = h / 2, hw = 168, hh = 86, gap = 8;
+  // four areas
+  [[1, -1], [-1, -1], [-1, 1], [1, 1]].forEach(([sx, sy], i) => {
+    const a = easeOut(P(u, 1.0 + i * 0.08, 1.35 + i * 0.08));
+    if (a <= 0) return;
+    k.save(); k.globalAlpha *= a;
+    k.fillStyle = i === 0 ? C.blueL : C.g2;
+    const x = sx > 0 ? cx + gap : cx - gap - (hw - 14), y = sy > 0 ? cy + gap : cy - gap - (hh - 8);
+    rr(k, x, y, hw - 14, hh - 8, 10); k.fill(); k.restore();
+  });
+  // axes grow from the center out
+  const g = easeInOut(P(u, 0.4, 1.0));
+  if (g > 0) {
+    pen(k, C.mark, 3);
+    k.beginPath(); k.moveTo(cx - hw * g, cy); k.lineTo(cx + (hw - 6) * g, cy); k.stroke();
+    k.beginPath(); k.moveTo(cx, cy + hh * g); k.lineTo(cx, cy - (hh - 6) * g); k.stroke();
+    const hs = 11 * clamp((g - 0.15) * 3);
+    if (hs > 1) { arrowAt(k, cx + hw * g + 2, cy, 0, hs, C.mark); arrowAt(k, cx, cy - hh * g - 2, -Math.PI / 2, hs, C.mark); }
+  }
+  // items
+  MDOTS.forEach(([dx, dy, hot], i) => {
+    const s = pop(u, 1.45 + i * 0.1, 0.3);
+    if (s <= 0) return;
+    const x = cx + dx * (hw - 20), y = cy + dy * (hh - 6), r = hot ? 12 : 8;
+    k.fillStyle = hot ? C.blue : C.g4;
+    k.beginPath(); k.arc(x, y, r * s, 0, TAU); k.fill();
+  });
+  k.globalAlpha = 1;
+}
 CELLS[1] = matrix;
 
+// @element 03
+// 03 ロジックツリー: one box on the left branches to the right, 1 -> 2 -> 4, with elbow lines
+function tree(k, w, h, u) {
+  bg(k, w, h);
+  k.globalAlpha = fade(u);
+  const R = [82, h / 2], L2 = [[248, 56], [248, 152]], L3 = [[426, 28], [426, 84], [426, 124], [426, 180]];
+  const RW = 66, RH = 50, W2 = 76, H2 = 34, W3 = 92, H3 = 26;
+  const elbow = (p, c, pw, cw) => { const x0 = p[0] + pw / 2, x1 = c[0] - cw / 2, xm = (x0 + x1) / 2; return [[x0, p[1]], [xm, p[1]], [xm, c[1]], [x1, c[1]]]; };
+  pen(k, C.g4, 3);
+  L2.forEach(c => trace(k, elbow(R, c, RW, W2), easeInOut(P(u, 0.75, 1.15))));
+  L3.forEach((c, i) => trace(k, elbow(L2[i >> 1], c, W2, W3), easeInOut(P(u, 1.35 + i * 0.06, 1.75 + i * 0.06))));
+  const rs = pop(u, 0.4);
+  box(k, R[0], R[1], RW, RH, 10, rs, C.blue);
+  if (rs > 0.6) txt(k, '?', R[0], R[1] + 2, `700 30px ${FONT}`, '#FFFFFF', 'center', 'middle');
+  L2.forEach((c, i) => box(k, c[0], c[1], W2, H2, 9, pop(u, 1.05 + i * 0.08), C.blueM));
+  L3.forEach((c, i) => box(k, c[0], c[1], W3, H3, 8, pop(u, 1.65 + i * 0.08), C.blueL));
+  k.globalAlpha = 1;
+}
 CELLS[2] = tree;
 
+// @element 04
+// 04 ピラミッド図: a triangle in four layers, stacked from the bottom up; the top layer is blue
+function pyramid(k, w, h, u) {
+  bg(k, w, h);
+  k.globalAlpha = fade(u);
+  const top = 16, base = 192, hwB = 168, n = 4, gp = 6, cx = w / 2;
+  const th = (base - top - gp * (n - 1)) / n, half = y => hwB * (y - top) / (base - top);
+  const cols = [C.g3, C.blueL, C.blueM, C.blue];
+  for (let i = 0; i < n; i++) {                       // i = 0 bottom
+    const p = easeOut(P(u, 0.4 + i * 0.32, 0.8 + i * 0.32));
+    if (p <= 0) continue;
+    const yb = base - i * (th + gp), yt = yb - th, dy = (1 - p) * -34;
+    k.save(); k.globalAlpha *= clamp(p * 1.6); k.translate(0, dy);
+    k.fillStyle = cols[i]; k.beginPath();
+    if (i === n - 1) { k.moveTo(cx, top); }
+    else { k.moveTo(cx - half(yt), yt); k.lineTo(cx + half(yt), yt); }
+    k.lineTo(cx + half(yb), yb); k.lineTo(cx - half(yb), yb); k.closePath(); k.fill();
+    k.restore();
+  }
+  k.globalAlpha = 1;
+}
 CELLS[3] = pyramid;
 
+// @element 05
+// 05 マインドマップ: a center word, curved branches out to both sides, then smaller twigs
+const MM = [
+  // [side, end dx, end dy, color, twigs [dx, dy]]
+  [1, 128, -52, C.blueM, [[204, -72], [204, -32]]],
+  [1, 142, 8, C.g4, []],
+  [1, 124, 56, C.blueM, [[204, 76]]],
+  [-1, 128, -52, C.g4, [[204, -70]]],
+  [-1, 140, 10, C.blueM, []],
+  [-1, 124, 56, C.g4, [[204, 36], [204, 76]]],
+];
+function mindmap(k, w, h, u) {
+  bg(k, w, h);
+  k.globalAlpha = fade(u);
+  const cx = w / 2, cy = h / 2;
+  MM.forEach(([sd, ex, ey, col, twigs], i) => {
+    const x0 = cx + sd * 40, x1 = cx + sd * ex, y1 = cy + ey;
+    const pts = bezPts([x0, cy], [cx + sd * 78, cy], [cx + sd * (ex - 50), y1], [x1 - sd * 26, y1]);
+    pen(k, col, 3); trace(k, pts, easeInOut(P(u, 0.7 + i * 0.09, 1.2 + i * 0.09)));
+    twigs.forEach(([tx, ty], j) => {
+      const a = [x1 + sd * 26, y1], b = [cx + sd * tx - sd * 20, cy + ty], t0 = 1.45 + i * 0.07 + j * 0.05;
+      const tp = bezPts(a, [a[0] + sd * 22, a[1]], [b[0] - sd * 26, b[1]], b, 16);
+      pen(k, col, 2.5); trace(k, tp, easeInOut(P(u, t0, t0 + 0.35)));
+      box(k, cx + sd * tx, cy + ty, 40, 18, 9, pop(u, t0 + 0.3, 0.25), col === C.g4 ? C.g3 : C.blueL);
+    });
+    box(k, x1, y1, 54, 24, 12, pop(u, 1.15 + i * 0.09, 0.28), col === C.g4 ? C.g4 : C.blueM);
+  });
+  const s = pop(u, 0.4);
+  if (s > 0.01) {
+    k.save(); k.translate(cx, cy); k.scale(s, s);
+    k.fillStyle = C.blue; rr(k, -50, -22, 100, 44, 22); k.fill();
+    txt(k, 'テーマ', 0, 1, `700 19px ${FONT}`, '#FFFFFF', 'center', 'middle');
+    k.restore();
+  }
+  k.globalAlpha = 1;
+}
 CELLS[4] = mindmap;
 
+// @element 06
+// 06 フローチャート: start -> step -> decision (diamond) -> step -> end, with a "No" loop back;
+// then a marker walks the path once (loops back once, then goes on to the end)
+function flow(k, w, h, u) {
+  bg(k, w, h);
+  k.globalAlpha = fade(u);
+  const y = 80, S = [64, y], A = [158, y], D = [262, y], B = [364, y], E = [460, y], LY = 172;
+  const dw = 46, dh = 36;                                   // diamond half sizes
+  const arrows = [
+    [[S[0] + 34, y], [A[0] - 36, y]],
+    [[A[0] + 36, y], [D[0] - dw, y]],
+    [[D[0] + dw, y], [B[0] - 36, y]],
+    [[B[0] + 36, y], [E[0] - 34, y]],
+  ];
+  const loop = [[D[0], y + dh], [D[0], LY], [A[0], LY], [A[0], y + 20]];
+  const tA = [0.6, 1.0, 1.4, 1.75];
+  pen(k, C.g4, 3);
+  arrows.forEach((pts, i) => trace(k, pts, easeInOut(P(u, tA[i], tA[i] + 0.22)), 10, C.g4));
+  trace(k, loop, easeInOut(P(u, 2.0, 2.45)), 10, C.g4);
+  // shapes
+  const pill = (c, s, col) => box(k, c[0], c[1], 66, 36, 18, s, col);
+  pill(S, pop(u, 0.4), C.g3);
+  box(k, A[0], A[1], 72, 40, 6, pop(u, 0.8), C.blueL);
+  const ds = pop(u, 1.2);
+  if (ds > 0.01) {
+    k.save(); k.translate(D[0], D[1]); k.scale(ds, ds); k.fillStyle = C.blue;
+    k.beginPath(); k.moveTo(0, -dh); k.lineTo(dw, 0); k.lineTo(0, dh); k.lineTo(-dw, 0); k.closePath(); k.fill();
+    txt(k, '?', 0, 2, `700 26px ${FONT}`, '#FFFFFF', 'center', 'middle');
+    k.restore();
+  }
+  box(k, B[0], B[1], 72, 40, 6, pop(u, 1.6), C.blueL);
+  pill(E, pop(u, 1.95), C.g3);
+  // marker: start -> A -> D -> (No) loop -> A -> D -> (Yes) -> B -> E
+  const path = [S, A, D, [D[0], LY], [A[0], LY], A, D, B, E];
+  const m = P(u, 2.6, 3.8);
+  const a = Math.min(P(u, 2.5, 2.65), 1 - P(u, 3.8, 4.0));
+  if (a > 0) {
+    const q = along(path, easeInOut(m) * pathLen(path));
+    k.save(); k.globalAlpha *= a; k.fillStyle = C.mark; k.beginPath(); k.arc(q.x, q.y, 8, 0, TAU); k.fill(); k.restore();
+  }
+  k.globalAlpha = 1;
+}
 CELLS[5] = flow;
 
+// @element 07
+// 07 サイクル図: four steps on a ring; arrows draw one after another until the ring closes,
+// then the highlight goes round the ring once
+function cycle(k, w, h, u) {
+  bg(k, w, h);
+  k.globalAlpha = fade(u);
+  const cx = w / 2, cy = h / 2, RX = 128, RY = 70, nr = 26, n = 4;
+  const ang = i => -Math.PI / 2 + i * TAU / n, pos = a => [cx + Math.cos(a) * RX, cy + Math.sin(a) * RY];
+  for (let i = 0; i < n; i++) {
+    const t = easeInOut(P(u, 0.7 + i * 0.32, 0.98 + i * 0.32));
+    if (t <= 0) continue;
+    const A = pos(ang(i)), B = pos(ang(i + 1)), pts = [];
+    for (let j = 0; j <= 60; j++) {
+      const q = pos(lerp(ang(i), ang(i + 1), j / 60));
+      if (Math.hypot(q[0] - A[0], q[1] - A[1]) > nr + 10 && Math.hypot(q[0] - B[0], q[1] - B[1]) > nr + 8) pts.push(q);
+    }
+    pen(k, C.blueM, 3); trace(k, pts, t, 13, C.blueM);
+  }
+  // highlight going round: 2.2s -> 3.8s, 0.4s per step, soft edges
+  const hp = P(u, 2.2, 3.8) * n;
+  for (let i = 0; i < n; i++) {
+    const s = pop(u, 0.4 + i * 0.32, 0.28);
+    if (s <= 0.01) continue;
+    const dd = hp - i;
+    const on = (u > 2.15 && u < 4.0 && dd > -0.25 && dd < 1.25) ? clamp(Math.min(dd + 0.25, 1.25 - dd) * 2.5) : 0;
+    const [x, y] = pos(ang(i));
+    k.save(); k.translate(x, y); k.scale(s, s);
+    k.fillStyle = C.blueL; k.beginPath(); k.arc(0, 0, nr, 0, TAU); k.fill();
+    if (on > 0) { k.save(); k.globalAlpha *= on; k.fillStyle = C.blue; k.beginPath(); k.arc(0, 0, nr, 0, TAU); k.fill(); k.restore(); }
+    txt(k, String(i + 1), 0, 1, `700 22px ${FONT}`, on > 0.5 ? '#FFFFFF' : C.blue, 'center', 'middle');
+    k.restore();
+  }
+  k.globalAlpha = 1;
+}
 CELLS[6] = cycle;
 
+// @element 08
+// 08 フィッシュボーン図: a spine runs right to the head (the result); slanted bones join it from above
+// and below, each with small side bones (the causes)
+function fishbone(k, w, h, u) {
+  bg(k, w, h);
+  k.globalAlpha = fade(u);
+  const y = h / 2, x0 = 52, x1 = 404, hx = 452;
+  // tail
+  const ta = easeOut(P(u, 0.35, 0.6));
+  if (ta > 0) {
+    k.save(); k.globalAlpha *= ta; pen(k, C.mark, 3);
+    k.beginPath(); k.moveTo(x0 - 26, y - 22); k.lineTo(x0, y); k.lineTo(x0 - 26, y + 22); k.stroke(); k.restore();
+  }
+  // spine
+  const sp = easeInOut(P(u, 0.45, 1.0));
+  if (sp > 0) { pen(k, C.mark, 3); trace(k, [[x0, y], [x1, y]], sp, 14, C.mark); }
+  // head
+  const hs = pop(u, 0.95);
+  if (hs > 0.01) {
+    k.save(); k.translate(hx, y); k.scale(hs, hs);
+    k.fillStyle = C.blue; rr(k, -38, -28, 92, 56, 12); k.fill();
+    txt(k, '結果', 8, 1, `700 20px ${FONT}`, '#FFFFFF', 'center', 'middle');
+    k.restore();
+  }
+  // big bones: root on the spine at bx, tip up-left / down-left
+  const bones = [[150, -1], [258, -1], [366, -1], [150, 1], [258, 1], [366, 1]];
+  bones.forEach(([bx, sd], i) => {
+    const a = 1.1 + (i % 3) * 0.14 + (sd > 0 ? 0.07 : 0);
+    const t = easeInOut(P(u, a, a + 0.35));
+    if (t <= 0) return;
+    const tip = [bx - 62, y + sd * 80];
+    pen(k, C.blueM, 3); trace(k, [[bx, y], tip], t);
+    // small bones (horizontal, pointing left) at 1/3 and 2/3 of the bone
+    [0.36, 0.68].forEach((f, j) => {
+      const st = easeOut(P(u, a + 0.38 + j * 0.08, a + 0.6 + j * 0.08));
+      if (st <= 0) return;
+      const px = lerp(tip[0], bx, f), py = lerp(tip[1], y, f);
+      pen(k, C.g4, 2.5); k.beginPath(); k.moveTo(px, py); k.lineTo(px - 26 * st, py); k.stroke();
+    });
+  });
+  k.globalAlpha = 1;
+}
 CELLS[7] = fishbone;
 
+// @element 09
+// 09 散布図: many small dots pop in from left to right, rising to the right; a dashed trend line follows
+const SCPTS = (() => {
+  const r = rand(907), pts = [];
+  for (let i = 0; i < 52; i++) {
+    const x = 0.04 + r() * 0.92;
+    const y = clamp(0.1 + 0.74 * x + (r() + r() - 1) * 0.2, 0.05, 0.95);
+    pts.push({ x, y });
+  }
+  return pts.sort((a, b) => a.x - b.x);
+})();
+function scatter(k, w, h, u) {
+  bg(k, w, h);
+  const A = SC; axes(k, A.x0, A.y0, A.x1, A.y1);
+  const fo = dataFade(u);
+  k.save(); k.globalAlpha = fo;
+  const X = x => lerp(A.x0 + 10, A.x1 - 8, x), Y = y => lerp(A.y1 - 8, A.y0 + 6, y);
+  // trend line (drawn after the dots)
+  const tl = easeInOut(P(u, 1.85, 2.5));
+  if (tl > 0) {
+    const xa = X(0.02), ya = Y(0.11), xb = X(0.98), yb = Y(0.83);
+    seg(k, xa, ya, lerp(xa, xb, tl), lerp(ya, yb, tl), C.g4, 2.5, [7, 8]);
+  }
+  for (const p of SCPTS) {
+    const t0 = 0.4 + p.x * 1.25;
+    const s = easeOutBack(P(u, t0, t0 + 0.28));
+    dot(k, X(p.x), Y(p.y), 5 * s, C.blue);
+  }
+  k.restore();
+}
 CELLS[8] = scatter;
 
+// @element 10
+// 10 バブルチャート: a few semi-transparent circles of different sizes grow on the axes
+const BB = [   // x, y (0..1 in the plot), radius px, emphasized
+  [0.16, 0.30, 18, 0], [0.34, 0.64, 34, 0], [0.53, 0.34, 25, 0], [0.67, 0.6, 44, 1], [0.89, 0.30, 14, 0],
+];
+function bubble(k, w, h, u) {
+  bg(k, w, h);
+  const A = SC; axes(k, A.x0, A.y0, A.x1, A.y1);
+  const fo = dataFade(u);
+  const X = x => lerp(A.x0 + 10, A.x1 - 8, x), Y = y => lerp(A.y1 - 8, A.y0 + 6, y);
+  BB.forEach(([bx, by, br, em], i) => {
+    const t0 = 0.45 + i * 0.24;
+    const r = br * easeOutBack(P(u, t0, t0 + 0.5));
+    if (r <= 0.3) return;
+    const col = em ? C.blue : C.blueM;
+    k.save(); k.globalAlpha = fo * (em ? 0.42 : 0.5);
+    dot(k, X(bx), Y(by), r, col);
+    k.restore();
+    k.save(); k.globalAlpha = fo; k.strokeStyle = col; k.lineWidth = 2.5;
+    k.beginPath(); k.arc(X(bx), Y(by), r, 0, Math.PI * 2); k.stroke();
+    k.restore();
+  });
+}
 CELLS[9] = bubble;
 
+// @element 11
+// 11 ヒートマップ: a table of cells; shades of blue sweep across it like a wave
+const HM = (() => {
+  const r = rand(1103), cols = 12, rows = 5, v = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const base = 0.5 + 0.42 * Math.sin(i * 0.62 - 0.4) * Math.cos(j * 0.85 - 1.1) + (r() - 0.5) * 0.28;
+    v.push(clamp(Math.floor(clamp(base, 0, 0.999) * 5), 0, 4));
+  }
+  return { cols, rows, v };
+})();
+const HMCOL = [mix(C.stage, C.blueL, 0.55), C.blueL, C.blueM, mix(C.blueM, C.blue, 0.55), C.blue];
+function heatmap(k, w, h, u) {
+  bg(k, w, h);
+  const { cols, rows, v } = HM;
+  const cw = 30, ch = 28, g = 4, gx = 96, gy = (h - (rows * (ch + g) - g)) / 2;
+  // row labels (short gray bars) so it reads as a table
+  for (let j = 0; j < rows; j++) { rr(k, 46, gy + j * (ch + g) + ch / 2 - 4, 36, 8, 4); k.fillStyle = C.g3; k.fill(); }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const tin = 0.4 + i * 0.075 + j * 0.06;
+    const tout = 3.95 + i * 0.025 + j * 0.02;
+    const p = easeOut(P(u, tin, tin + 0.32)) * (1 - easeInOut(P(u, tout, tout + 0.22)));
+    rr(k, gx + i * (cw + g), gy + j * (ch + g), cw, ch, 4); k.fillStyle = mix(C.g2, HMCOL[v[j * cols + i]], p); k.fill();
+  }
+}
 CELLS[10] = heatmap;
 
+// @element 12
+// 12 レーダーチャート: a spider-web scale; a gray polygon, then the blue polygon spreads out from the center
+const RA = [0.92, 0.58, 0.84, 0.4, 0.76, 0.52];
+const RB = [0.55, 0.74, 0.46, 0.72, 0.5, 0.66];
+function radarPath(k, cx, cy, R, vals, s) {
+  k.beginPath();
+  vals.forEach((v, i) => {
+    const a = -Math.PI / 2 + i / vals.length * Math.PI * 2, r = R * v * s;
+    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+    i ? k.lineTo(x, y) : k.moveTo(x, y);
+  });
+  k.closePath();
+}
+function radar(k, w, h, u) {
+  bg(k, w, h);
+  const cx = w / 2, cy = h / 2 + 2, R = 86, n = 6;
+  k.lineJoin = 'round';
+  for (let ring = 1; ring <= 4; ring++) {
+    radarPath(k, cx, cy, R, Array(n).fill(ring / 4), 1);
+    k.strokeStyle = ring === 4 ? C.g4 : C.g3; k.lineWidth = 2; k.stroke();
+  }
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + i / n * Math.PI * 2;
+    seg(k, cx, cy, cx + Math.cos(a) * R, cy + Math.sin(a) * R, C.g3, 2);
+    dot(k, cx + Math.cos(a) * R, cy + Math.sin(a) * R, 4, C.g4);
+  }
+  const fo = dataFade(u);
+  const sb = easeOut(P(u, 0.4, 1.1));
+  if (sb > 0.01) {
+    k.save(); k.globalAlpha = fo;
+    radarPath(k, cx, cy, R, RB, sb);
+    k.fillStyle = 'rgba(169,168,165,0.22)'; k.fill();
+    k.strokeStyle = C.g4; k.lineWidth = 2.5; k.stroke();
+    k.restore();
+  }
+  const qa = P(u, 0.95, 1.85), sa = lerp(easeOut(qa), easeOutBack(qa), 0.45);   // mild overshoot, stays near the web
+  if (sa > 0.01) {
+    k.save(); k.globalAlpha = fo;
+    radarPath(k, cx, cy, R, RA, sa);
+    k.fillStyle = 'rgba(47,107,235,0.28)'; k.fill();
+    k.strokeStyle = C.blue; k.lineWidth = 3; k.stroke();
+    RA.forEach((v, i) => {
+      const a = -Math.PI / 2 + i / n * Math.PI * 2, r = R * v * sa;
+      dot(k, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 4.5, C.blue);
+    });
+    k.restore();
+  }
+}
 CELLS[11] = radar;
 
+// @element 13
+// 13 ゲージチャート: a half-circle meter; the needle swings past and settles at 72%
+function gauge(k, w, h, u) {
+  bg(k, w, h);
+  const cx = w / 2, cy = 152, R = 120, T = 30, V = 0.72;
+  const t = Math.max(0, u - 0.5);
+  const s = u <= 0.5 ? 0 : 1 - Math.exp(-3.2 * t) * Math.cos(7.5 * t);   // overshoot, wobble, settle
+  const f = V * s * (1 - easeInOut(P(u, 4.1, 4.5)));
+  k.lineCap = 'butt';
+  k.strokeStyle = C.g2; k.lineWidth = T;
+  k.beginPath(); k.arc(cx, cy, R - T / 2, Math.PI, Math.PI * 2); k.stroke();
+  if (f > 0.002) {
+    k.strokeStyle = C.blue; k.lineWidth = T;
+    k.beginPath(); k.arc(cx, cy, R - T / 2, Math.PI, Math.PI + Math.PI * f); k.stroke();
+  }
+  for (let i = 0; i <= 10; i++) {   // ticks every 10%
+    const a = Math.PI + Math.PI * i / 10, r0 = R - T - 12, r1 = R - T - (i % 5 === 0 ? 24 : 18);
+    seg(k, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, C.g4, 2.5);
+  }
+  const a = Math.PI + Math.PI * f, L = R - 22, bw = 7;
+  const ca = Math.cos(a), sa = Math.sin(a);
+  k.fillStyle = C.mark; k.beginPath();
+  k.moveTo(cx + ca * L, cy + sa * L);
+  k.lineTo(cx - sa * bw, cy + ca * bw);
+  k.lineTo(cx - ca * 12, cy - sa * 12);
+  k.lineTo(cx + sa * bw, cy - ca * bw);
+  k.closePath(); k.fill();
+  dot(k, cx, cy, 13, C.mark);
+  dot(k, cx, cy, 5, C.stage);
+  txt(k, `${Math.round(f * 100)}%`, cx, cy + 36, `700 26px ${FONT}`, C.mark, 'center', 'middle');
+}
 CELLS[12] = gauge;
 
+// @element 14
+// 14 複合グラフ（棒＋折れ線）: bars on the left scale (gray ticks), a dotted line on the right scale (blue ticks)
+const CB = [42, 55, 50, 66, 74, 88];       // bars (left scale, % of height)
+const CL = [26, 34, 52, 46, 64, 80];       // line (right scale, % of height)
+function combo(k, w, h, u) {
+  bg(k, w, h);
+  const floor = 186, top = 24, sc = (floor - top) / 100, x0 = 86, x1 = 452, slot = (x1 - x0) / CB.length, bw = 36;
+  for (let i = 1; i <= 3; i++) { const y = lerp(floor, top, i / 3.4); seg(k, x0 + 4, y, x1 - 4, y, C.g2, 2); }
+  seg(k, x0, top, x0, floor, C.g4, 2.5);
+  seg(k, x1, top, x1, floor, C.blue, 2.5);
+  seg(k, x0, floor, x1, floor, C.g4, 2.5);
+  for (let i = 0; i <= 4; i++) {   // two different scales: gray ticks on the left, blue ticks on the right
+    const y = lerp(floor, top, i / 4);
+    seg(k, x0 - 10, y, x0, y, C.g4, 2.5);
+    seg(k, x1, y, x1 + 10, y, C.blue, 2.5);
+  }
+  const fo = dataFade(u);
+  k.save(); k.globalAlpha = fo;
+  CB.forEach((v, i) => {
+    const t0 = 0.4 + i * 0.12, p = easeOut(P(u, t0, t0 + 0.36));
+    if (p <= 0) return;
+    const hh = v * sc * p;
+    rr(k, x0 + slot * (i + 0.5) - bw / 2, floor - hh, bw, hh, 3); k.fillStyle = C.blueL; k.fill();
+  });
+  const pts = CL.map((v, i) => [x0 + slot * (i + 0.5), floor - v * sc]);
+  const pl = P(u, 1.3, 2.2) * (pts.length - 1);
+  if (pl > 0) {
+    k.strokeStyle = C.blue; k.lineWidth = 3.5; k.lineJoin = 'round'; k.lineCap = 'round';
+    k.beginPath(); k.moveTo(pts[0][0], pts[0][1]);
+    const n = Math.floor(pl);
+    for (let i = 1; i <= n; i++) k.lineTo(pts[i][0], pts[i][1]);
+    if (n < pts.length - 1) { const f = pl - n; k.lineTo(lerp(pts[n][0], pts[n + 1][0], f), lerp(pts[n][1], pts[n + 1][1], f)); }
+    k.stroke();
+  }
+  pts.forEach(([x, y], i) => {
+    const s = easeOutBack(P(u, 1.25 + i * 0.18, 1.45 + i * 0.18));
+    if (s > 0) { dot(k, x, y, 7 * s, C.blue); dot(k, x, y, 3 * s, C.stage); }
+  });
+  k.restore();
+}
 CELLS[13] = combo;
 
+// @element 15
+// 15 絵グラフ（ピクトグラム）: 10 people in one row pop in gray, then 3 of them turn blue and "30%" counts up
+// faceless pictogram person (the same parts as the camera packs). x,y = feet, h = height in px. o.col: color
+function person(k, x, y, h, o = {}) {
+  k.save(); k.translate(x, y); const s = h / 1.8; k.scale(s, -s); if (o.lean) k.rotate(o.lean);
+  k.fillStyle = o.col || C.blue;
+  const legs = o.legs || [0, 0], arms = o.arms || [0, 0];
+  [[-0.08, legs[0]], [0.08, legs[1]]].forEach(([lx, a]) => { k.save(); k.translate(lx, 0.86); k.rotate(a); rr(k, -0.075, -0.86, 0.15, 0.88, 0.07); k.fill(); k.restore(); });
+  [[-0.25, arms[0]], [0.25, arms[1]]].forEach(([ax, a]) => { k.save(); k.translate(ax, 1.38); k.rotate(a); rr(k, -0.06, -0.58, 0.12, 0.6, 0.06); k.fill(); k.restore(); });
+  rr(k, -0.23, 0.82, 0.46, 0.64, 0.12); k.fill();
+  k.beginPath(); k.arc(0, 1.63, 0.16, 0, 7); k.fill();
+  k.restore();
+}
+function picto(k, w, h, u) {
+  bg(k, w, h);
+  const fo = dataFade(u), n = 10, xs = 214, sp = 32, foot = 158, ph = 80, HI = 3;
+  k.save(); k.globalAlpha = fo;
+  for (let i = 0; i < n; i++) {
+    const t0 = 0.35 + i * 0.06, s = easeOutBack(P(u, t0, t0 + 0.3));
+    if (s <= 0.02) continue;
+    let col = C.g3;
+    if (i < HI) { const pc = easeInOut(P(u, 1.25 + i * 0.22, 1.5 + i * 0.22)); col = mix(C.g3, C.blue, pc); }
+    person(k, xs + i * sp, foot, ph * s, { col });
+  }
+  // the share, counting up while the people turn blue
+  const pc = easeInOut(P(u, 1.25, 1.94));
+  if (pc > 0) {
+    const v = Math.round(30 * pc);
+    txt(k, `${v}%`, 164, 112, `800 46px ${FONT}`, C.blue, 'right', 'middle');
+    txt(k, '10人中3人', 164, 148, `600 16px ${FONT}`, C.sub, 'right', 'middle');
+  }
+  seg(k, xs - 22, foot + 6, xs + (n - 1) * sp + 18, foot + 6, C.g3, 2);
+  k.restore();
+}
 CELLS[14] = picto;
 
+// @element 16
+// 16 帯グラフ（100%積み上げ）: 4 bands of the same length fill from left to right; dashed lines join the borders
+const BD = [[38, 27, 22, 13], [30, 34, 20, 16], [46, 24, 18, 12], [25, 31, 28, 16]];
+function band(k, w, h, u) {
+  bg(k, w, h);
+  const COL = [C.blue, C.blueM, C.blueL, C.g3];
+  const x0 = 100, bwid = 390, bh = 28, gap = 16, y0 = (h - (4 * bh + 3 * gap)) / 2;
+  for (let j = 0; j < 4; j++) { rr(k, 46, y0 + j * (bh + gap) + bh / 2 - 4, 36, 8, 4); k.fillStyle = C.g3; k.fill(); }
+  const fo = dataFade(u);
+  k.save(); k.globalAlpha = fo;
+  const edges = BD.map(r => { let a = 0; return r.map(v => (a += v, x0 + bwid * a / 100)); });
+  // dashed lines joining the borders of neighbouring bands (the classic 帯グラフ guide lines)
+  const pg = easeInOut(P(u, 1.6, 2.0));
+  if (pg > 0) {
+    k.save(); k.globalAlpha = fo * pg;
+    for (let j = 0; j < 3; j++) for (let s = 0; s < 3; s++) {
+      seg(k, edges[j][s], y0 + j * (bh + gap) + bh + 2, edges[j + 1][s], y0 + (j + 1) * (bh + gap) - 2, C.g4, 1.8, [4, 4]);
+    }
+    k.restore();
+  }
+  BD.forEach((row, j) => {
+    const y = y0 + j * (bh + gap), t0 = 0.4 + j * 0.16, p = easeInOut(P(u, t0, t0 + 0.7));
+    if (p <= 0) return;
+    k.save(); k.beginPath(); k.rect(x0, y - 2, bwid * p, bh + 4); k.clip();
+    let a = x0;
+    row.forEach((v, s) => {
+      const ww = bwid * v / 100;
+      k.fillStyle = COL[s]; k.fillRect(a, y, ww, bh);
+      if (s) { k.fillStyle = C.stage; k.fillRect(a - 1, y, 2, bh); }
+      a += ww;
+    });
+    k.restore();
+    const pt = P(u, t0 + 0.75, t0 + 1.0);   // % on the first part of each band
+    if (pt > 0) {
+      k.save(); k.globalAlpha = fo * pt;
+      txt(k, `${row[0]}%`, x0 + bwid * row[0] / 200, y + bh / 2 + 1, `700 16px ${FONT}`, '#FFFFFF', 'center', 'middle');
+      k.restore();
+    }
+  });
+  k.restore();
+}
 CELLS[15] = band;
 
+// @element 17
+// 17 ガントチャート: date scale on top, bars start at staggered columns and grow to the right
+function gantt(k, w, h, u) {
+  bg(k, w, h);
+  const x0 = 84, cols = 8, cw = 52, yAxis = 44, f = fade(u);
+  // skeleton: date scale + grid (always visible)
+  for (let i = 0; i < cols; i++) txt(k, String(i + 1), x0 + cw * i + cw / 2, 34, `500 18px ${FONT}`, C.sub, 'center');
+  k.strokeStyle = C.g2; k.lineWidth = 2;
+  for (let i = 0; i <= cols; i++) { k.beginPath(); k.moveTo(x0 + cw * i, yAxis); k.lineTo(x0 + cw * i, 194); k.stroke(); }
+  k.strokeStyle = C.g4; k.lineWidth = 2.5; k.lineCap = 'round';
+  k.beginPath(); k.moveTo(x0, yAxis); k.lineTo(x0 + cw * cols, yAxis); k.stroke();
+  for (let i = 0; i <= cols; i++) { k.beginPath(); k.moveTo(x0 + cw * i, yAxis - 6); k.lineTo(x0 + cw * i, yAxis); k.stroke(); }
+  const T = [[0, 2], [1.5, 2], [3, 1.5], [3.5, 3], [6, 2]];
+  T.forEach(([s, len], i) => {
+    const y = 62 + i * 27;
+    txt(k, 'ABCDE'[i], 54, y + 1, `600 18px ${FONT}`, C.g4, 'center', 'middle');
+    const p = appear(u, 0.4 + i * 0.3, 0.5) * f;
+    if (p <= 0.001) return;
+    k.globalAlpha = Math.min(1, p * 3) * f;
+    k.fillStyle = i === 3 ? C.blue : C.blueM;
+    rr(k, x0 + cw * s + 3, y - 10, Math.max(6, (cw * len - 6) * appear(u, 0.4 + i * 0.3, 0.5)), 20, 6); k.fill();
+    k.globalAlpha = 1;
+  });
+}
 CELLS[16] = gantt;
 
+// @element 18
+// 18 タイムライン: one line drawn left to right; dots and short marks appear in order, alternating up/down
+function timeline(k, w, h, u) {
+  bg(k, w, h);
+  const y = 106, xa = 36, xb = 503, f = fade(u);
+  const pl = easeInOut(P(u, 0.4, 2.0));
+  const tip = lerp(xa, xb, pl);
+  k.globalAlpha = f;
+  if (pl > 0) {
+    k.strokeStyle = C.mark; k.lineWidth = 3; k.lineCap = 'round';
+    k.beginPath(); k.moveTo(xa, y); k.lineTo(tip, y); k.stroke();
+    if (pl > 0.97) arrowTo(k, xb + 6, y, 1, 0, 11, C.mark);
+  }
+  const XS = [78, 166, 254, 342, 430], LB = ['4月', '6月', '8月', '10月', '12月'];
+  XS.forEach((x, i) => {
+    const t0 = 0.4 + 1.6 * tipT(i, XS, xa, xb);
+    const pd = P(u, t0, t0 + 0.25); if (pd <= 0) return;
+    const up = i % 2 === 0, last = i === XS.length - 1;
+    const s = easeOutBack(pd), r = last ? 10 : 7;
+    // short stem + small card
+    const ps = appear(u, t0 + 0.1, 0.3);
+    const dir = up ? -1 : 1, y1 = y + dir * (r + 4), y2 = y + dir * (r + 4 + 22 * ps);
+    k.strokeStyle = last ? C.blue : C.g4; k.lineWidth = 2.5;
+    k.beginPath(); k.moveTo(x, y1); k.lineTo(x, y2); k.stroke();
+    if (ps > 0) {
+      const cwid = 64, chh = 32, cy = up ? y - r - 26 - chh / 2 : y + r + 26 + chh / 2;
+      k.globalAlpha = f * ps;
+      k.fillStyle = last ? C.blue : '#FFFFFF'; k.strokeStyle = last ? C.blue : C.g3; k.lineWidth = 2;
+      rr(k, x - cwid / 2, cy - chh / 2, cwid, chh, 8); k.fill(); k.stroke();
+      txt(k, LB[i], x, cy + 1, `600 18px ${FONT}`, last ? '#FFFFFF' : C.mark, 'center', 'middle');
+      k.globalAlpha = f;
+    }
+    k.fillStyle = last ? C.blue : C.blueM;
+    k.beginPath(); k.arc(x, y, r * s, 0, 7); k.fill();
+    k.strokeStyle = C.stage; k.lineWidth = 2; k.stroke();
+  });
+  k.globalAlpha = 1;
+}
+// time at which the line tip (easeInOut over 0.4..2.0) reaches XS[i]
+function tipT(i, XS, xa, xb) {
+  const target = (XS[i] - xa) / (xb - xa);
+  let lo = 0, hi = 1; for (let n = 0; n < 24; n++) { const m = (lo + hi) / 2; if (easeInOut(m) < target) lo = m; else hi = m; }
+  return lo;
+}
 CELLS[17] = timeline;
 
+// @element 19
+// 19 ファネル図: separate center-aligned bars, each shorter than the one above, with light funnel joints
+function funnel(k, w, h, u) {
+  bg(k, w, h);
+  const cx0 = w / 2, bh = 34, gap = 10, y0 = 21, f = fade(u);
+  const WD = [470, 350, 236, 132], NUM = ['100', '58', '27', '9'];
+  const COL = [C.blueL, C.blueM, C.blueM, C.blue];
+  WD.forEach((wd, i) => {
+    const t0 = 0.4 + i * 0.36, p = appear(u, t0, 0.45);
+    if (p <= 0) return;
+    const y = y0 + i * (bh + gap);
+    // joint from the bar above
+    if (i > 0) {
+      const wa = WD[i - 1], ya = y - gap;
+      k.globalAlpha = f * p * 0.8; k.fillStyle = C.g3;
+      k.beginPath(); k.moveTo(cx0 - wa / 2 + 6, ya); k.lineTo(cx0 + wa / 2 - 6, ya);
+      k.lineTo(cx0 + wd / 2 - 6, y); k.lineTo(cx0 - wd / 2 + 6, y); k.closePath(); k.fill();
+    }
+    k.globalAlpha = f;
+    const ww = wd * p;
+    k.fillStyle = COL[i]; rr(k, cx0 - ww / 2, y, ww, bh, 7); k.fill();
+    const pt = P(u, t0 + 0.3, t0 + 0.55);
+    if (pt > 0) {
+      k.globalAlpha = f * pt;
+      txt(k, NUM[i], cx0, y + bh / 2 + 1, `700 20px ${FONT}`, i === 3 ? '#FFFFFF' : C.mark, 'center', 'middle');
+    }
+  });
+  k.globalAlpha = 1;
+}
 CELLS[18] = funnel;
 
+// @element 20
+// 20 カスタマージャーニーマップ: stage headers as plain boxes (columns), an action card under each,
+// then the feeling line goes up and down across the stages, with a smile / frown mark on each point
+const JV = [0.35, 0.7, -0.6, 0.15, 0.85];     // feeling per stage (+ up = good)
+function face(k, x, y, r, good, col) {
+  k.fillStyle = col; k.beginPath(); k.arc(x, y, r, 0, Math.PI * 2); k.fill();
+  k.fillStyle = '#FFFFFF';
+  k.beginPath(); k.arc(x - r * 0.36, y - r * 0.22, r * 0.13, 0, 7); k.fill();
+  k.beginPath(); k.arc(x + r * 0.36, y - r * 0.22, r * 0.13, 0, 7); k.fill();
+  k.strokeStyle = '#FFFFFF'; k.lineWidth = Math.max(1.6, r * 0.15); k.lineCap = 'round';
+  k.beginPath();
+  if (good) k.arc(x, y + r * 0.02, r * 0.42, Math.PI * 0.2, Math.PI * 0.8);
+  else k.arc(x, y + r * 0.62, r * 0.42, Math.PI * 1.2, Math.PI * 1.8);
+  k.stroke();
+}
+function journey(k, w, h, u) {
+  bg(k, w, h);
+  const f = fade(u), n = 5, xl = 22, xr = w - 22, cw = (xr - xl) / n;
+  const cx = i => xl + cw * (i + 0.5);
+  const yMid = 150, amp = 36;
+  // column separators and the neutral line stay as the frame
+  for (let i = 1; i < n; i++) seg(k, xl + cw * i, 14, xl + cw * i, h - 12, C.g2, 2);
+  k.globalAlpha = f;
+  // stage headers: plain rounded boxes (not arrows), the stage names as short bars
+  for (let i = 0; i < n; i++) {
+    const p = appear(u, 0.35 + i * 0.1, 0.3);
+    if (p <= 0) continue;
+    k.save(); k.globalAlpha = f * p;
+    rr(k, cx(i) - cw / 2 + 6, 14, cw - 12, 26, 7); k.fillStyle = i === 2 ? C.g3 : C.blueM; k.fill();
+    rr(k, cx(i) - 22, 25, 44, 5, 2.5); k.fillStyle = '#FFFFFF'; k.fill();
+    k.restore();
+  }
+  // action cards (what the customer does at each stage)
+  for (let i = 0; i < n; i++) {
+    const p = appear(u, 0.6 + i * 0.1, 0.3);
+    if (p <= 0) continue;
+    k.save(); k.globalAlpha = f * p;
+    const y = 50 + (1 - p) * 8;
+    rr(k, cx(i) - cw / 2 + 10, y, cw - 20, 38, 6); k.fillStyle = '#FFFFFF'; k.fill();
+    k.strokeStyle = C.g3; k.lineWidth = 1.5; k.stroke();
+    rr(k, cx(i) - cw / 2 + 18, y + 10, cw - 46, 6, 3); k.fillStyle = C.g3; k.fill();
+    rr(k, cx(i) - cw / 2 + 18, y + 22, cw - 60, 6, 3); k.fillStyle = C.g2; k.fill();
+    k.restore();
+  }
+  k.globalAlpha = 1;
+  seg(k, xl + 4, yMid, xr - 4, yMid, C.g3, 2, [5, 6]);
+  k.globalAlpha = f;
+  // feeling line (smooth through the 5 points), drawn left to right
+  const pts = JV.map((v, i) => [cx(i), yMid - v * amp]);
+  const pl = easeInOut(P(u, 1.25, 2.25));
+  if (pl > 0) {
+    k.save(); k.beginPath(); k.rect(0, 0, lerp(pts[0][0], pts[n - 1][0], pl) + 1, h); k.clip();
+    k.strokeStyle = C.blue; k.lineWidth = 3.5; k.lineJoin = 'round'; k.lineCap = 'round';
+    k.beginPath(); k.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 0; i < n - 1; i++) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], mx = (x0 + x1) / 2;
+      k.bezierCurveTo(mx, y0, mx, y1, x1, y1);
+    }
+    k.stroke(); k.restore();
+  }
+  pts.forEach(([x, y], i) => {
+    const tx = 1.25 + (i / (n - 1)) * 1.0, s = easeOutBack(P(u, tx - 0.05, tx + 0.2));
+    if (s <= 0.02) return;
+    const good = JV[i] >= 0;
+    face(k, x, y, 12 * s, good, good ? C.blue : C.g4);
+  });
+  k.globalAlpha = 1;
+}
 CELLS[19] = journey;
 
+// @element 21
+// 21 ツリーマップ: one outer rectangle gets filled by rectangles of different sizes, biggest first
+function treemap(k, w, h, u) {
+  bg(k, w, h);
+  const f = fade(u);
+  const X0 = 50, Y0 = 18, X1 = 489, Y1 = 190;
+  k.strokeStyle = C.g3; k.lineWidth = 2; k.setLineDash([6, 6]);
+  rr(k, X0, Y0, X1 - X0, Y1 - Y0, 6); k.stroke(); k.setLineDash([]);
+  const RS = [                                  // x, y, w, h, color, label
+    [50, 18, 206, 172, C.blue, 'A'],
+    [260, 18, 140, 96, C.blueM, 'B'],
+    [404, 18, 85, 96, C.blueL, 'C'],
+    [260, 118, 98, 72, C.blueL, 'D'],
+    [362, 118, 70, 72, C.g3, ''],
+    [436, 118, 53, 34, C.g3, ''],
+    [436, 156, 53, 34, C.g4, ''],
+  ];
+  RS.forEach(([x, y, ww, hh, col, lb], i) => {
+    const p = P(u, 0.4 + i * 0.22, 0.8 + i * 0.22);
+    if (p <= 0) return;
+    const s = lerp(0.55, 1, easeOutBack(p));
+    k.save(); k.globalAlpha = f * Math.min(1, p * 2.5);
+    k.translate(x + ww / 2, y + hh / 2); k.scale(s, s);
+    k.fillStyle = col; rr(k, -ww / 2, -hh / 2, ww, hh, 5); k.fill();
+    if (lb) txt(k, lb, -ww / 2 + 12, -hh / 2 + 26, `700 ${i === 0 ? 24 : 20}px ${FONT}`, i === 0 ? '#FFFFFF' : C.mark, 'left');
+    k.restore();
+  });
+}
 CELLS[20] = treemap;
 
+// @element 22
+// 22 スイムレーン図: lane names on the left; boxes and arrows move across the lanes step by step
+function swimlane(k, w, h, u) {
+  bg(k, w, h);
+  const f = fade(u), X0 = 22, X1 = 517, HW = 62, Y0 = 13, LH = 60, NL = 3;
+  const NAMES = ['顧客', '営業', '制作'];
+  // skeleton: lanes
+  for (let i = 0; i < NL; i++) {
+    const y = Y0 + i * LH;
+    k.fillStyle = '#FFFFFF'; k.fillRect(X0 + HW, y, X1 - X0 - HW, LH);
+    k.fillStyle = C.g2; k.fillRect(X0, y, HW, LH);
+    txt(k, NAMES[i], X0 + HW / 2, y + LH / 2 + 1, `600 18px ${FONT}`, C.mark, 'center', 'middle');
+  }
+  k.strokeStyle = C.g3; k.lineWidth = 2;
+  for (let i = 1; i < NL; i++) { k.beginPath(); k.moveTo(X0, Y0 + i * LH); k.lineTo(X1, Y0 + i * LH); k.stroke(); }
+  k.beginPath(); k.moveTo(X0 + HW, Y0); k.lineTo(X0 + HW, Y0 + NL * LH); k.stroke();
+  rr(k, X0, Y0, X1 - X0, NL * LH, 6); k.stroke();
+  // steps
+  const BX = [138, 224, 310, 396, 474], BL = [0, 1, 2, 1, 0], bw = 56, bh = 30;
+  const cyOf = l => Y0 + l * LH + LH / 2;
+  k.globalAlpha = f;
+  for (let i = 0; i < BX.length; i++) {
+    const t0 = 0.4 + i * 0.38;
+    // arrow from previous box: right, then down/up into this box
+    if (i > 0) {
+      const pa = easeInOut(P(u, t0 - 0.24, t0 + 0.02));
+      if (pa > 0) {
+        const xs = BX[i - 1] + bw / 2, ys = cyOf(BL[i - 1]), xe = BX[i], ye0 = cyOf(BL[i]);
+        const down = ye0 > ys, ye = ye0 + (down ? -bh / 2 - 3 : bh / 2 + 3);
+        const l1 = xe - xs, l2 = Math.abs(ye - ys), tot = l1 + l2, d = pa * tot;
+        k.strokeStyle = C.mark; k.lineWidth = 2.5; k.lineCap = 'round'; k.lineJoin = 'round';
+        k.beginPath(); k.moveTo(xs, ys);
+        if (d <= l1) k.lineTo(xs + d, ys);
+        else { k.lineTo(xe, ys); k.lineTo(xe, ys + (down ? 1 : -1) * (d - l1)); }
+        k.stroke();
+        if (pa > 0.98) arrowTo(k, xe, ye, 0, down ? 1 : -1, 9, C.mark);
+      }
+    }
+    const pb = P(u, t0, t0 + 0.28);
+    if (pb > 0) {
+      const s = easeOutBack(pb), last = i === BX.length - 1, cy = cyOf(BL[i]);
+      k.save(); k.translate(BX[i], cy); k.scale(s, s);
+      k.fillStyle = last ? C.blue : C.blueL; k.strokeStyle = last ? C.blue : C.blueM; k.lineWidth = 2;
+      rr(k, -bw / 2, -bh / 2, bw, bh, 7); k.fill(); k.stroke();
+      k.fillStyle = last ? '#FFFFFF' : C.g4;
+      rr(k, -16, -3, 32, 6, 3); k.fill();
+      k.restore();
+    }
+  }
+  k.globalAlpha = 1;
+}
 CELLS[21] = swimlane;
 
+// @element 23
+// 23 矢羽根図（シェブロン）: arrow-shaped steps line up from left to right, each with short notes below
+function chevron(k, w, h, u) {
+  bg(k, w, h);
+  const f = fade(u), n = 5, cw = 104, dp = 24, gp = 6, step = cw - dp + gp;
+  const tot = n * step - gp + dp, x0 = (w - tot) / 2, y0 = 40, ch = 74, ym = y0 + ch / 2;
+  const COL = [C.blueL, C.blueL, C.blueM, C.blueM, C.blue];
+  for (let i = 0; i < n; i++) {
+    const t0 = 0.4 + i * 0.3, p = appear(u, t0, 0.42);
+    if (p <= 0) continue;
+    const x = x0 + i * step - (1 - p) * 34;
+    k.globalAlpha = f * Math.min(1, p * 1.6);
+    k.fillStyle = COL[i];
+    k.beginPath();
+    k.moveTo(x, y0); k.lineTo(x + cw - dp, y0); k.lineTo(x + cw, ym); k.lineTo(x + cw - dp, y0 + ch); k.lineTo(x, y0 + ch);
+    if (i > 0) k.lineTo(x + dp, ym);
+    k.closePath(); k.fill();
+    const tx = x + (i > 0 ? dp : 0) / 2 + (cw - dp) / 2 + (i > 0 ? 0 : -2);
+    txt(k, String(i + 1), tx + 4, ym + 1, `700 24px ${FONT}`, i === n - 1 ? '#FFFFFF' : C.mark, 'center', 'middle');
+    // short notes under each step
+    const pn = P(u, t0 + 0.25, t0 + 0.55);
+    if (pn > 0) {
+      k.globalAlpha = f * pn; k.fillStyle = C.g3;
+      const bx = x0 + i * step + (i > 0 ? dp : 0) + 4;
+      rr(k, bx, y0 + ch + 20, 62, 8, 4); k.fill();
+      rr(k, bx, y0 + ch + 36, 44, 8, 4); k.fill();
+    }
+  }
+  k.globalAlpha = 1;
+}
 CELLS[22] = chevron;
 
+// @element 24
+// 24 同心円図: circles appear one inside another around the same center (TAM > SAM > SOM)
+function concentric(k, w, h, u) {
+  bg(k, w, h);
+  const f = fade(u), cx0 = w / 2, cy0 = h / 2 + 2;
+  const RR = [91, 61, 31], COL = [C.blueL, C.blueM, C.blue], LB = ['TAM', 'SAM', 'SOM'];
+  // skeleton: faint outer ring guide
+  k.strokeStyle = C.g2; k.lineWidth = 2; k.beginPath(); k.arc(cx0, cy0, RR[0], 0, 7); k.stroke();
+  k.globalAlpha = f;
+  RR.forEach((r, i) => {
+    const t0 = 0.4 + i * 0.45, p = P(u, t0, t0 + 0.5);
+    if (p <= 0) return;
+    k.fillStyle = COL[i]; k.beginPath(); k.arc(cx0, cy0, r * lerp(easeOut(p), easeOutBack(p), 0.4), 0, 7); k.fill();
+  });
+  RR.forEach((r, i) => {
+    const t0 = 0.4 + i * 0.45, pt = P(u, t0 + 0.55, t0 + 0.85);
+    if (pt <= 0) return;
+    k.globalAlpha = f * pt;
+    const ly = i < 2 ? cy0 - (r + RR[i + 1]) / 2 : cy0;
+    txt(k, LB[i], cx0, ly + 1, `700 18px ${FONT}`, i === 2 ? '#FFFFFF' : C.mark, 'center', 'middle');
+  });
+  k.globalAlpha = 1;
+}
 CELLS[23] = concentric;
 
 return CELLS;
@@ -5056,6 +6485,8 @@ function art(k, x, y, w, h, v = 0, r = 6) {
 }
 const CELLS = [];
 
+// @element 01
+// 01 スクローリーテリング（左の文章を読み進めると、右に固定した空の絵が 朝→昼→夜 と切り替わる）
 CELLS[0] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 0);
@@ -5100,6 +6531,8 @@ CELLS[0] = (k, w, h, u) => {
   });
 };
 
+// @element 02
+// 02 連番アニメーション（スクロール量に合わせて、商品の写真を1コマずつ差し替え、缶が回って見える）
 CELLS[1] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 0);
@@ -5145,6 +6578,8 @@ CELLS[1] = (k, w, h, u) => {
   });
 };
 
+// @element 03
+// 03 ベロシティスキュー（速くスクロールするほど画像が斜めに傾き、止まるとまっすぐに戻る）
 CELLS[2] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 0);
@@ -5174,6 +6609,8 @@ CELLS[2] = (k, w, h, u) => {
   });
 };
 
+// @element 04
+// 04 マルチスクロール（画面を左右2列に分け、1回のスクロールで左の列は上へ、右の列は下へ動いて、次の組がそろう）
 CELLS[3] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 0);
@@ -5215,6 +6652,8 @@ CELLS[3] = (k, w, h, u) => {
   });
 };
 
+// @element 05
+// 05 縮むヘッダー（ページの上の幅いっぱいのヘッダーが、スクロールすると細い角丸のピル形に縮んで上に浮く。戻ると元に広がる）
 CELLS[4] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 0);
@@ -5246,6 +6685,8 @@ CELLS[4] = (k, w, h, u) => {
   });
 };
 
+// @element 06
+// 06 下から現れるフッター（フッターは画面の下に固定され、本文の下に隠れている。最後までスクロールすると本文がめくれるように上がり、フッターが現れる）
 CELLS[5] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 0);
@@ -5273,6 +6714,8 @@ CELLS[5] = (k, w, h, u) => {
   });
 };
 
+// @element 07
+// 07 カバーフロー（正面に1枚、左右のジャケットは斜めに傾いて重なる。送ると次の1枚が回り込んで正面に来る。床に映り込み）
 CELLS[6] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 0);
@@ -5313,6 +6756,8 @@ CELLS[6] = (k, w, h, u) => {
   });
 };
 
+// @element 08
+// 08 無限キャンバス（上下左右に途切れなく続く作品の壁を、つかんでドラッグして見て回る。端が来ない）
 CELLS[7] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 0);
@@ -5344,6 +6789,8 @@ CELLS[7] = (k, w, h, u) => {
   });
 };
 
+// @element 09
+// 09 ドック風メニュー（下に並んだアイコンの上をカーソルが通ると、近いアイコンほど大きくなって持ち上がり、まわりが押し広がる）
 CELLS[8] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 1);
@@ -5388,6 +6835,8 @@ CELLS[8] = (k, w, h, u) => {
   });
 };
 
+// @element 10
+// 10 ホログラムカード（カーソルの向きにカードが傾き、表面の虹色の箔と光の反射がカーソルを追って走る）
 CELLS[9] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 1);
@@ -5435,6 +6884,8 @@ CELLS[9] = (k, w, h, u) => {
   });
 };
 
+// @element 11
+// 11 イメージトレイル（カーソルを動かすと、通った所に写真が次々に置かれ、古い物から縮んで消えていく）
 CELLS[10] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 1);
@@ -5461,6 +6912,8 @@ CELLS[10] = (k, w, h, u) => {
   });
 };
 
+// @element 12
+// 12 流体シミュレーション（カーソルの通った所から色の煙が湧き、渦を巻いて広がりながら薄れていく）
 CELLS[11] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 1);
@@ -5496,6 +6949,8 @@ CELLS[11] = (k, w, h, u) => {
   });
 };
 
+// @element 13
+// 13 スクラッチカード（カードの表面の膜をコインでこすった所だけ削れて、下の当たりが見えてくる。ある程度削ると膜がすっと消える）
 CELLS[12] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 1);
@@ -5541,6 +6996,8 @@ CELLS[12] = (k, w, h, u) => {
   });
 };
 
+// @element 14
+// 14 スワイプカード（いちばん上のカードをつかんで右へ払うと「いいね」、左へ払うと「パス」。カードは傾きながら飛んでいき、下のカードが前に出る）
 CELLS[13] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 1);
@@ -5579,6 +7036,8 @@ CELLS[13] = (k, w, h, u) => {
   });
 };
 
+// @element 15
+// 15 パタパタ表示（駅の発車標のように、1文字ずつの板が上下に割れてめくれ、何枚か途中の文字を経て次の文字に止まる。左から少しずつずれて始まる）
 CELLS[14] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 1);
@@ -5627,6 +7086,8 @@ CELLS[14] = (k, w, h, u) => {
   });
 };
 
+// @element 16
+// 16 FLIPアニメーション（絞り込みのボタンを押すと、外れたカードが縮んで消え、残ったカードが元の場所から新しい場所へ滑って並び直す）
 CELLS[15] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 1);
@@ -5663,6 +7124,8 @@ CELLS[15] = (k, w, h, u) => {
   });
 };
 
+// @element 17
+// 17 リキッドグラス（カラフルな見出しの上を、ガラスのレンズのような丸いバーが動き、下の絵と文字をふくらませて曲げる）
 CELLS[16] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 2);
@@ -5698,6 +7161,8 @@ CELLS[16] = (k, w, h, u) => {
   });
 };
 
+// @element 18
+// 18 フルーテッドガラス（縦の溝が並んだガラスの板の向こうで、色と文字がにじみ、溝ごとに細く縮んで並ぶ。板はゆっくり左右に動く）
 CELLS[17] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 2);
@@ -5727,6 +7192,8 @@ CELLS[17] = (k, w, h, u) => {
   });
 };
 
+// @element 19
+// 19 リキッドメタル（見出しの文字と球の中を、溶けた金属のような映り込みがうねりながら流れ続ける）
 CELLS[18] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 2);
@@ -5759,6 +7226,8 @@ CELLS[18] = (k, w, h, u) => {
   });
 };
 
+// @element 20
+// 20 コースティクス（水の底に、波で集まった光の網目がゆらめき続ける。プールの見出しと浮き輪が上に乗る）
 CELLS[19] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 2);
@@ -5792,6 +7261,8 @@ CELLS[19] = (k, w, h, u) => {
   });
 };
 
+// @element 21
+// 21 木漏れ日（壁に差す光の中で、葉の影がぼけたままゆっくり揺れる。光の当たる所だけ少し明るく暖かい）
 CELLS[20] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 2);
@@ -5831,6 +7302,8 @@ CELLS[20] = (k, w, h, u) => {
   });
 };
 
+// @element 22
+// 22 トポグラフィック（山の高さを等高線で描いた模様が、地形ごとゆっくりうねって形を変え続ける）
 CELLS[21] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 2);
@@ -5870,6 +7343,8 @@ CELLS[21] = (k, w, h, u) => {
   });
 };
 
+// @element 23
+// 23 ハーフトーン（印刷の網点のように、絵の明るさを点の大きさに置きかえて描く。下の絵が動くと点が育ったり縮んだりする）
 CELLS[22] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 2);
@@ -5903,6 +7378,8 @@ CELLS[22] = (k, w, h, u) => {
   });
 };
 
+// @element 24
+// 24 CRTエフェクト（ブラウン管のように、横の走査線・赤緑青の細い縞・文字の色ずれとにじみ・上から下へ流れる明るい帯・四隅の暗さを重ねる）
 CELLS[23] = (k, w, h, u) => {
   u = snapU(u);
   frame(k, 2);
